@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -19,98 +18,33 @@
 
 /**
  * @file
- *  The File Manager (FM) Application provides onboard file system
- *  management services by processing commands for copying and moving
- *  files, decompressing files, concatenating files, creating directories,
- *  deleting files and directories, and providing file and directory status.
- *  When the File Manager application receives a housekeeping request
- *  (scheduled within the scheduler application), FM  reports it's housekeeping
- *  status values via telemetry messaging.
+ *
+ * Auto-Generated stub implementations for functions defined in fm_app header
  */
 
-#include "cfe.h"
-#include "fm_msg.h"
-#include "fm_msgdefs.h"
-#include "fm_msgids.h"
 #include "fm_app.h"
-#include "fm_tbl.h"
-#include "fm_child.h"
-#include "fm_cmds.h"
-#include "fm_cmd_utils.h"
-#include "fm_events.h"
-#include "fm_perfids.h"
-#include "fm_platform_cfg.h"
-#include "fm_version.h"
-#include "fm_verify.h"
-#include "fm_test_utils.h"
+#include "utgenstub.h"
 
-#include <string.h>
+/*
+ * ----------------------------------------------------
+ * Generated stub function for FM_AppInit()
+ * ----------------------------------------------------
+ */
+CFE_Status_t FM_AppInit(void)
+{
+    UT_GenStub_SetupReturnBuffer(FM_AppInit, CFE_Status_t);
 
-/* UT includes */
-#include "uttest.h"
-#include "utassert.h"
-#include "utstubs.h"
+    UT_GenStub_Execute(FM_AppInit, Basic, NULL);
 
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-/*                                                                 */
-/* FM application global data                                      */
-/*                                                                 */
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+    return UT_GenStub_GetReturnValue(FM_AppInit, CFE_Status_t);
+}
 
-FM_GlobalData_t FM_GlobalData;
-
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-/*                                                                 */
-/* FM application -- entry point and main loop processor           */
-/*                                                                 */
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-
+/*
+ * ----------------------------------------------------
+ * Generated stub function for FM_AppMain()
+ * ----------------------------------------------------
+ */
 void FM_AppMain(void)
 {
-    UT_DEFAULT_IMPL(FM_AppMain);
-}
-
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-/*                                                                 */
-/* FM application -- startup initialization processor              */
-/*                                                                 */
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-
-int32 FM_AppInit(void)
-{
-    return UT_DEFAULT_IMPL(FM_AppInit);
-}
-
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-/*                                                                 */
-/* FM application -- input packet processor                        */
-/*                                                                 */
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-
-void FM_ProcessPkt(const CFE_SB_Buffer_t *MessagePtr)
-{
-    UT_DEFAULT_IMPL(FM_ProcessPkt);
-}
-
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-/*                                                                 */
-/* FM application -- command packet processor                      */
-/*                                                                 */
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-
-void FM_ProcessCmd(const CFE_SB_Buffer_t *MessagePtr)
-{
-    UT_DEFAULT_IMPL(FM_ProcessCmd);
-    UT_Stub_CopyFromLocal(UT_KEY(FM_ProcessCmd), &MessagePtr, sizeof(MessagePtr));
-}
-
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-/*                                                                 */
-/* FM application -- housekeeping request packet processor         */
-/*                                                                 */
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-
-void FM_ReportHK(const CFE_MSG_CommandHeader_t *Msg)
-{
-    UT_DEFAULT_IMPL(FM_ReportHK);
+    UT_GenStub_Execute(FM_AppMain, Basic, NULL);
 }

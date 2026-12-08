@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -22,55 +21,23 @@
  *   Specification for the CFS File Manager command utility
  *   functions.
  */
+
 #ifndef FM_CMD_UTILS_H
 #define FM_CMD_UTILS_H
 
+/* ======== */
+/* Includes */
+/* ======== */
+
 #include "cfe.h"
-#include "fm_msg.h"
-
-/************************************************************************
- * Type Definitions
- ************************************************************************/
-
-/**
- *  \brief  FM enum used for verifying file states
- */
-typedef enum
-{
-    FM_FILE_CLOSED,  /**< \brief FM File Is Closed */
-    FM_FILE_EXISTS,  /**< \brief FM File Exists */
-    FM_FILE_NOEXIST, /**< \brief FM File Does Not Exist */
-    FM_FILE_NOTOPEN, /**< \brief FM File Is Not Open */
-    FM_DIR_EXISTS,   /**< \brief FM Directory Exists */
-    FM_DIR_NOEXIST   /**< \brief FM Directory Does Not Exist */
-} FM_File_States;
+#include "fm_msgdefs.h"
+#include "fm_internal_cfg.h"
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 /*                                                                 */
 /* FM command handler utility function prototypes                  */
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-
-/**
- *  \brief Verify Command Packet Length Function
- *
- *  \par Description
- *       This function is invoked from each of the command handlers to verify the
- *       length of the command packet.
- *
- *  \par Assumptions, External Events, and Notes:
- *
- *  \param [in]  MsgPtr         Pointer to Message
- *  \param [in]  ExpectedLength Expected packet length (command specific)
- *  \param [in]  EventID        Error event ID (command specific)
- *  \param [in]  CmdText        Error event text (command specific)
- *
- *  \return Boolean valid packet length response
- *  \retval true  Packet length valid
- *  \retval false Packet length invalid
- */
-bool FM_IsValidCmdPktLength(const CFE_MSG_Message_t *MsgPtr, size_t ExpectedLength, uint32 EventID,
-                            const char *CmdText);
 
 /**
  *  \brief Verify Target File Overwrite Function
@@ -83,14 +50,14 @@ bool FM_IsValidCmdPktLength(const CFE_MSG_Message_t *MsgPtr, size_t ExpectedLeng
  *  \par Assumptions, External Events, and Notes:
  *
  *  \param [in]  Overwrite Value being tested
- *  \param [in]  EventID   Error event ID (command specific)
- *  \param [in]  CmdText   Error event text (command specific)
+ *  \param [in]  EventID   Error event ID (command-specific)
+ *  \param [in]  CmdText   Error event text (command-specific)
  *
  *  \return Boolean valid overwrite response
  *  \retval true  Overwrite argument valid
  *  \retval false Overwrite argument invalid
  *
- *  \sa #FM_COPY_CC, #FM_MOVE_CC
+ *  \sa #FM_COPY_FILE_CC, #FM_MOVE_FILE_CC
  */
 bool FM_VerifyOverwrite(uint16 Overwrite, uint32 EventID, const char *CmdText);
 
@@ -108,7 +75,7 @@ bool FM_VerifyOverwrite(uint16 Overwrite, uint32 EventID, const char *CmdText);
  *
  *  \sa #OS_FDGetInfo
  */
-uint32 FM_GetOpenFilesData(const FM_OpenFilesEntry_t *OpenFilesData);
+uint32 FM_GetOpenFilesData(FM_OpenFilesEntry_t *OpenFilesData);
 
 /**
  *  \brief Get Filename State Function
@@ -127,15 +94,15 @@ uint32 FM_GetOpenFilesData(const FM_OpenFilesEntry_t *OpenFilesData);
  *  \param [in]  FileInfoCmd Is this for the Get File Info command?
  *
  *  \return File state
- *  \retval #FM_NAME_IS_INVALID     \copydoc FM_NAME_IS_INVALID
- *  \retval #FM_NAME_IS_NOT_IN_USE  \copydoc FM_NAME_IS_NOT_IN_USE
- *  \retval #FM_NAME_IS_FILE_OPEN   \copydoc FM_NAME_IS_FILE_OPEN
- *  \retval #FM_NAME_IS_FILE_CLOSED \copydoc FM_NAME_IS_FILE_CLOSED
- *  \retval #FM_NAME_IS_DIRECTORY   \copydoc FM_NAME_IS_DIRECTORY
+ *  \retval #FM_FileNameStates_INVALID     \copydoc FM_FileNameStates_INVALID
+ *  \retval #FM_FileNameStates_NOT_IN_USE  \copydoc FM_FileNameStates_NOT_IN_USE
+ *  \retval #FM_FileNameStates_FILE_OPEN   \copydoc FM_FileNameStates_FILE_OPEN
+ *  \retval #FM_FileNameStates_FILE_CLOSED \copydoc FM_FileNameStates_FILE_CLOSED
+ *  \retval #FM_FileNameStates_DIRECTORY   \copydoc FM_FileNameStates_DIRECTORY
  *
  *  \sa #OS_stat, #OS_FDGetInfo
  */
-uint32 FM_GetFilenameState(char *Filename, uint32 BufferSize, bool FileInfoCmd);
+FM_FileNameStates_Enum_t FM_GetFilenameState(const char *Filename, size_t BufferSize, bool FileInfoCmd);
 
 /**
  *  \brief Verify Name Function
@@ -148,19 +115,19 @@ uint32 FM_GetFilenameState(char *Filename, uint32 BufferSize, bool FileInfoCmd);
  *
  *  \param [in]  Name       Pointer to buffer containing name
  *  \param [in]  BufferSize Size of name character buffer
- *  \param [in]  EventID    Error event ID (command specific)
- *  \param [in]  CmdText    Error event text (command specific)
+ *  \param [in]  EventID    Error event ID (command-specific)
+ *  \param [in]  CmdText    Error event text (command-specific)
  *
  *  \return File state
- *  \retval #FM_NAME_IS_INVALID     \copydoc FM_NAME_IS_INVALID
- *  \retval #FM_NAME_IS_NOT_IN_USE  \copydoc FM_NAME_IS_NOT_IN_USE
- *  \retval #FM_NAME_IS_FILE_OPEN   \copydoc FM_NAME_IS_FILE_OPEN
- *  \retval #FM_NAME_IS_FILE_CLOSED \copydoc FM_NAME_IS_FILE_CLOSED
- *  \retval #FM_NAME_IS_DIRECTORY   \copydoc FM_NAME_IS_DIRECTORY
+ *  \retval #FM_FileNameStates_INVALID     \copydoc FM_FileNameStates_INVALID
+ *  \retval #FM_FileNameStates_NOT_IN_USE  \copydoc FM_FileNameStates_NOT_IN_USE
+ *  \retval #FM_FileNameStates_FILE_OPEN   \copydoc FM_FileNameStates_FILE_OPEN
+ *  \retval #FM_FileNameStates_FILE_CLOSED \copydoc FM_FileNameStates_FILE_CLOSED
+ *  \retval #FM_FileNameStates_DIRECTORY   \copydoc FM_FileNameStates_DIRECTORY
  *
  *  \sa #FM_GetFilenameState
  */
-uint32 FM_VerifyNameValid(char *Name, uint32 BufferSize, uint32 EventID, const char *CmdText);
+FM_FileNameStates_Enum_t FM_VerifyNameValid(const char *Name, size_t BufferSize, uint32 EventID, const char *CmdText);
 
 /**
  *  \brief Verify File State Function
@@ -174,8 +141,8 @@ uint32 FM_VerifyNameValid(char *Name, uint32 BufferSize, uint32 EventID, const c
  *  \param [in]  State      State of file to verify
  *  \param [in]  Filename   Pointer to buffer containing filename
  *  \param [in]  BufferSize Size of filename character buffer
- *  \param [in]  EventID    Error event ID (command specific)
- *  \param [in]  CmdText    Error event text (command specific)
+ *  \param [in]  EventID    Error event ID (command-specific)
+ *  \param [in]  CmdText    Error event text (command-specific)
  *
  *  \return Boolean file state response
  *  \retval true  File is in the given state
@@ -183,7 +150,11 @@ uint32 FM_VerifyNameValid(char *Name, uint32 BufferSize, uint32 EventID, const c
  *
  *  \sa #FM_GetFilenameState
  */
-bool FM_VerifyFileState(FM_File_States State, char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText);
+bool FM_VerifyFileState(FM_FileStates_Enum_t State,
+                        const char          *Filename,
+                        size_t               BufferSize,
+                        uint32               EventID,
+                        const char          *CmdText);
 
 /**
  *  \brief Verify File is Closed Function
@@ -196,8 +167,8 @@ bool FM_VerifyFileState(FM_File_States State, char *Filename, uint32 BufferSize,
  *
  *  \param [in]  Filename   Pointer to buffer containing filename
  *  \param [in]  BufferSize Size of filename character buffer
- *  \param [in]  EventID    Error event ID (command specific)
- *  \param [in]  CmdText    Error event text (command specific)
+ *  \param [in]  EventID    Error event ID (command-specific)
+ *  \param [in]  CmdText    Error event text (command-specific)
  *
  *  \return Boolean file closed response
  *  \retval true  File is closed
@@ -205,7 +176,7 @@ bool FM_VerifyFileState(FM_File_States State, char *Filename, uint32 BufferSize,
  *
  *  \sa #FM_VerifyFileState
  */
-bool FM_VerifyFileClosed(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText);
+bool FM_VerifyFileClosed(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText);
 
 /**
  *  \brief Verify File Exists Function
@@ -219,8 +190,8 @@ bool FM_VerifyFileClosed(char *Filename, uint32 BufferSize, uint32 EventID, cons
  *
  *  \param [in]  Filename   Pointer to buffer containing filename
  *  \param [in]  BufferSize Size of filename character buffer
- *  \param [in]  EventID    Error event ID (command specific)
- *  \param [in]  CmdText    Error event text (command specific)
+ *  \param [in]  EventID    Error event ID (command-specific)
+ *  \param [in]  CmdText    Error event text (command-specific)
  *
  *  \return Boolean file exists response
  *  \retval true  File exists
@@ -228,7 +199,7 @@ bool FM_VerifyFileClosed(char *Filename, uint32 BufferSize, uint32 EventID, cons
  *
  *  \sa #FM_VerifyFileState
  */
-bool FM_VerifyFileExists(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText);
+bool FM_VerifyFileExists(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText);
 
 /**
  *  \brief Verify File Does Not Exist Function
@@ -242,8 +213,8 @@ bool FM_VerifyFileExists(char *Filename, uint32 BufferSize, uint32 EventID, cons
  *
  *  \param [in]  Filename   Pointer to buffer containing name
  *  \param [in]  BufferSize Size of name character buffer
- *  \param [in]  EventID    Error event ID (command specific)
- *  \param [in]  CmdText    Error event text (command specific)
+ *  \param [in]  EventID    Error event ID (command-specific)
+ *  \param [in]  CmdText    Error event text (command-specific)
  *
  *  \return Boolean file does not exist response
  *  \retval true  File does not exist
@@ -251,7 +222,7 @@ bool FM_VerifyFileExists(char *Filename, uint32 BufferSize, uint32 EventID, cons
  *
  *  \sa #FM_VerifyFileState
  */
-bool FM_VerifyFileNoExist(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText);
+bool FM_VerifyFileNoExist(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText);
 
 /**
  *  \brief Verify File Is Not Open Function
@@ -264,8 +235,8 @@ bool FM_VerifyFileNoExist(char *Filename, uint32 BufferSize, uint32 EventID, con
  *
  *  \param [in]  Filename   Pointer to buffer containing name
  *  \param [in]  BufferSize Size of name character buffer
- *  \param [in]  EventID    Error event ID (command specific)
- *  \param [in]  CmdText    Error event text (command specific)
+ *  \param [in]  EventID    Error event ID (command-specific)
+ *  \param [in]  CmdText    Error event text (command-specific)
  *
  *  \return Boolean file not open or not in use response
  *  \retval true  File is not open or not in use
@@ -273,7 +244,7 @@ bool FM_VerifyFileNoExist(char *Filename, uint32 BufferSize, uint32 EventID, con
  *
  *  \sa #FM_VerifyFileState
  */
-bool FM_VerifyFileNotOpen(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText);
+bool FM_VerifyFileNotOpen(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText);
 
 /**
  *  \brief Verify Directory Exists Function
@@ -286,8 +257,8 @@ bool FM_VerifyFileNotOpen(char *Filename, uint32 BufferSize, uint32 EventID, con
  *
  *  \param [in]  Directory  Pointer to buffer containing directory name
  *  \param [in]  BufferSize Size of directory name character buffer
- *  \param [in]  EventID    Error event ID (command specific)
- *  \param [in]  CmdText    Error event text (command specific)
+ *  \param [in]  EventID    Error event ID (command-specific)
+ *  \param [in]  CmdText    Error event text (command-specific)
  *
  *  \return Boolean directory exists response
  *  \retval true  Directory exists
@@ -295,7 +266,7 @@ bool FM_VerifyFileNotOpen(char *Filename, uint32 BufferSize, uint32 EventID, con
  *
  *  \sa #FM_VerifyFileState
  */
-bool FM_VerifyDirExists(char *Directory, uint32 BufferSize, uint32 EventID, const char *CmdText);
+bool FM_VerifyDirExists(const char *Directory, size_t BufferSize, uint32 EventID, const char *CmdText);
 
 /**
  *  \brief Verify Directory Does Not Exist Function
@@ -308,8 +279,8 @@ bool FM_VerifyDirExists(char *Directory, uint32 BufferSize, uint32 EventID, cons
  *
  *  \param [in]  Name       Pointer to buffer containing directory name
  *  \param [in]  BufferSize Size of directory name character buffer
- *  \param [in]  EventID    Error event ID (command specific)
- *  \param [in]  CmdText    Error event text (command specific)
+ *  \param [in]  EventID    Error event ID (command-specific)
+ *  \param [in]  CmdText    Error event text (command-specific)
  *
  *  \return Boolean directory does not exist response
  *  \retval true  Directory does not exist
@@ -317,7 +288,7 @@ bool FM_VerifyDirExists(char *Directory, uint32 BufferSize, uint32 EventID, cons
  *
  *  \sa #FM_VerifyFileState
  */
-bool FM_VerifyDirNoExist(char *Name, uint32 BufferSize, uint32 EventID, const char *CmdText);
+bool FM_VerifyDirNoExist(const char *Name, size_t BufferSize, uint32 EventID, const char *CmdText);
 
 /**
  *  \brief Verify Child Task Interface Function
@@ -328,8 +299,8 @@ bool FM_VerifyDirNoExist(char *Name, uint32 BufferSize, uint32 EventID, const ch
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  EventID Error event ID (command specific)
- *  \param [in]  CmdText Error event text (command specific)
+ *  \param [in]  EventID Error event ID (command-specific)
+ *  \param [in]  CmdText Error event text (command-specific)
  *
  *  \return Boolean child task queue available response
  *  \retval true  Child task queue available
@@ -394,7 +365,7 @@ void FM_AppendPathSep(char *Directory, uint32 BufferSize);
  *  \returns Status code
  *  \retval CFE_SUCCESS if successful
  */
-int32 FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *ByteCount);
+CFE_Status_t FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *ByteCount);
 
 /**
  *  \brief Estimate the disk space used by files in a specified directory
@@ -418,6 +389,6 @@ int32 FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *Byt
  *  \returns Status code
  *  \retval CFE_SUCCESS if successful
  */
-int32 FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, uint64 *ByteCount);
+CFE_Status_t FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, uint64 *ByteCount);
 
 #endif

@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -26,7 +25,6 @@
 #include "fm_cmd_utils.h"
 #include "utgenstub.h"
 
-void UT_DefaultHandler_FM_IsValidCmdPktLength(void *, UT_EntryKey_t, const UT_StubContext_t *);
 void UT_DefaultHandler_FM_VerifyChildTask(void *, UT_EntryKey_t, const UT_StubContext_t *);
 void UT_DefaultHandler_FM_VerifyDirExists(void *, UT_EntryKey_t, const UT_StubContext_t *);
 void UT_DefaultHandler_FM_VerifyDirNoExist(void *, UT_EntryKey_t, const UT_StubContext_t *);
@@ -55,9 +53,9 @@ void FM_AppendPathSep(char *Directory, uint32 BufferSize)
  * Generated stub function for FM_GetDirectorySpaceEstimate()
  * ----------------------------------------------------
  */
-int32 FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, uint64 *ByteCount)
+CFE_Status_t FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, uint64 *ByteCount)
 {
-    UT_GenStub_SetupReturnBuffer(FM_GetDirectorySpaceEstimate, int32);
+    UT_GenStub_SetupReturnBuffer(FM_GetDirectorySpaceEstimate, CFE_Status_t);
 
     UT_GenStub_AddParam(FM_GetDirectorySpaceEstimate, const char *, Directory);
     UT_GenStub_AddParam(FM_GetDirectorySpaceEstimate, uint64 *, BlockCount);
@@ -65,7 +63,7 @@ int32 FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, ui
 
     UT_GenStub_Execute(FM_GetDirectorySpaceEstimate, Basic, NULL);
 
-    return UT_GenStub_GetReturnValue(FM_GetDirectorySpaceEstimate, int32);
+    return UT_GenStub_GetReturnValue(FM_GetDirectorySpaceEstimate, CFE_Status_t);
 }
 
 /*
@@ -73,17 +71,17 @@ int32 FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, ui
  * Generated stub function for FM_GetFilenameState()
  * ----------------------------------------------------
  */
-uint32 FM_GetFilenameState(char *Filename, uint32 BufferSize, bool FileInfoCmd)
+FM_FileNameStates_Enum_t FM_GetFilenameState(const char *Filename, size_t BufferSize, bool FileInfoCmd)
 {
-    UT_GenStub_SetupReturnBuffer(FM_GetFilenameState, uint32);
+    UT_GenStub_SetupReturnBuffer(FM_GetFilenameState, FM_FileNameStates_Enum_t);
 
-    UT_GenStub_AddParam(FM_GetFilenameState, char *, Filename);
-    UT_GenStub_AddParam(FM_GetFilenameState, uint32, BufferSize);
+    UT_GenStub_AddParam(FM_GetFilenameState, const char *, Filename);
+    UT_GenStub_AddParam(FM_GetFilenameState, size_t, BufferSize);
     UT_GenStub_AddParam(FM_GetFilenameState, bool, FileInfoCmd);
 
     UT_GenStub_Execute(FM_GetFilenameState, Basic, NULL);
 
-    return UT_GenStub_GetReturnValue(FM_GetFilenameState, uint32);
+    return UT_GenStub_GetReturnValue(FM_GetFilenameState, FM_FileNameStates_Enum_t);
 }
 
 /*
@@ -91,11 +89,11 @@ uint32 FM_GetFilenameState(char *Filename, uint32 BufferSize, bool FileInfoCmd)
  * Generated stub function for FM_GetOpenFilesData()
  * ----------------------------------------------------
  */
-uint32 FM_GetOpenFilesData(const FM_OpenFilesEntry_t *OpenFilesData)
+uint32 FM_GetOpenFilesData(FM_OpenFilesEntry_t *OpenFilesData)
 {
     UT_GenStub_SetupReturnBuffer(FM_GetOpenFilesData, uint32);
 
-    UT_GenStub_AddParam(FM_GetOpenFilesData, const FM_OpenFilesEntry_t *, OpenFilesData);
+    UT_GenStub_AddParam(FM_GetOpenFilesData, FM_OpenFilesEntry_t *, OpenFilesData);
 
     UT_GenStub_Execute(FM_GetOpenFilesData, Basic, NULL);
 
@@ -107,9 +105,9 @@ uint32 FM_GetOpenFilesData(const FM_OpenFilesEntry_t *OpenFilesData)
  * Generated stub function for FM_GetVolumeFreeSpace()
  * ----------------------------------------------------
  */
-int32 FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *ByteCount)
+CFE_Status_t FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *ByteCount)
 {
-    UT_GenStub_SetupReturnBuffer(FM_GetVolumeFreeSpace, int32);
+    UT_GenStub_SetupReturnBuffer(FM_GetVolumeFreeSpace, CFE_Status_t);
 
     UT_GenStub_AddParam(FM_GetVolumeFreeSpace, const char *, FileSys);
     UT_GenStub_AddParam(FM_GetVolumeFreeSpace, uint64 *, BlockCount);
@@ -117,7 +115,7 @@ int32 FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *Byt
 
     UT_GenStub_Execute(FM_GetVolumeFreeSpace, Basic, NULL);
 
-    return UT_GenStub_GetReturnValue(FM_GetVolumeFreeSpace, int32);
+    return UT_GenStub_GetReturnValue(FM_GetVolumeFreeSpace, CFE_Status_t);
 }
 
 /*
@@ -127,27 +125,7 @@ int32 FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *Byt
  */
 void FM_InvokeChildTask(void)
 {
-
     UT_GenStub_Execute(FM_InvokeChildTask, Basic, NULL);
-}
-
-/*
- * ----------------------------------------------------
- * Generated stub function for FM_IsValidCmdPktLength()
- * ----------------------------------------------------
- */
-bool FM_IsValidCmdPktLength(const CFE_MSG_Message_t *MsgPtr, size_t ExpectedLength, uint32 EventID, const char *CmdText)
-{
-    UT_GenStub_SetupReturnBuffer(FM_IsValidCmdPktLength, bool);
-
-    UT_GenStub_AddParam(FM_IsValidCmdPktLength, const CFE_MSG_Message_t *, MsgPtr);
-    UT_GenStub_AddParam(FM_IsValidCmdPktLength, size_t, ExpectedLength);
-    UT_GenStub_AddParam(FM_IsValidCmdPktLength, uint32, EventID);
-    UT_GenStub_AddParam(FM_IsValidCmdPktLength, const char *, CmdText);
-
-    UT_GenStub_Execute(FM_IsValidCmdPktLength, Basic, UT_DefaultHandler_FM_IsValidCmdPktLength);
-
-    return UT_GenStub_GetReturnValue(FM_IsValidCmdPktLength, bool);
 }
 
 /*
@@ -172,12 +150,12 @@ bool FM_VerifyChildTask(uint32 EventID, const char *CmdText)
  * Generated stub function for FM_VerifyDirExists()
  * ----------------------------------------------------
  */
-bool FM_VerifyDirExists(char *Directory, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyDirExists(const char *Directory, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
     UT_GenStub_SetupReturnBuffer(FM_VerifyDirExists, bool);
 
-    UT_GenStub_AddParam(FM_VerifyDirExists, char *, Directory);
-    UT_GenStub_AddParam(FM_VerifyDirExists, uint32, BufferSize);
+    UT_GenStub_AddParam(FM_VerifyDirExists, const char *, Directory);
+    UT_GenStub_AddParam(FM_VerifyDirExists, size_t, BufferSize);
     UT_GenStub_AddParam(FM_VerifyDirExists, uint32, EventID);
     UT_GenStub_AddParam(FM_VerifyDirExists, const char *, CmdText);
 
@@ -191,12 +169,12 @@ bool FM_VerifyDirExists(char *Directory, uint32 BufferSize, uint32 EventID, cons
  * Generated stub function for FM_VerifyDirNoExist()
  * ----------------------------------------------------
  */
-bool FM_VerifyDirNoExist(char *Name, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyDirNoExist(const char *Name, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
     UT_GenStub_SetupReturnBuffer(FM_VerifyDirNoExist, bool);
 
-    UT_GenStub_AddParam(FM_VerifyDirNoExist, char *, Name);
-    UT_GenStub_AddParam(FM_VerifyDirNoExist, uint32, BufferSize);
+    UT_GenStub_AddParam(FM_VerifyDirNoExist, const char *, Name);
+    UT_GenStub_AddParam(FM_VerifyDirNoExist, size_t, BufferSize);
     UT_GenStub_AddParam(FM_VerifyDirNoExist, uint32, EventID);
     UT_GenStub_AddParam(FM_VerifyDirNoExist, const char *, CmdText);
 
@@ -210,12 +188,12 @@ bool FM_VerifyDirNoExist(char *Name, uint32 BufferSize, uint32 EventID, const ch
  * Generated stub function for FM_VerifyFileClosed()
  * ----------------------------------------------------
  */
-bool FM_VerifyFileClosed(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileClosed(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
     UT_GenStub_SetupReturnBuffer(FM_VerifyFileClosed, bool);
 
-    UT_GenStub_AddParam(FM_VerifyFileClosed, char *, Filename);
-    UT_GenStub_AddParam(FM_VerifyFileClosed, uint32, BufferSize);
+    UT_GenStub_AddParam(FM_VerifyFileClosed, const char *, Filename);
+    UT_GenStub_AddParam(FM_VerifyFileClosed, size_t, BufferSize);
     UT_GenStub_AddParam(FM_VerifyFileClosed, uint32, EventID);
     UT_GenStub_AddParam(FM_VerifyFileClosed, const char *, CmdText);
 
@@ -229,12 +207,12 @@ bool FM_VerifyFileClosed(char *Filename, uint32 BufferSize, uint32 EventID, cons
  * Generated stub function for FM_VerifyFileExists()
  * ----------------------------------------------------
  */
-bool FM_VerifyFileExists(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileExists(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
     UT_GenStub_SetupReturnBuffer(FM_VerifyFileExists, bool);
 
-    UT_GenStub_AddParam(FM_VerifyFileExists, char *, Filename);
-    UT_GenStub_AddParam(FM_VerifyFileExists, uint32, BufferSize);
+    UT_GenStub_AddParam(FM_VerifyFileExists, const char *, Filename);
+    UT_GenStub_AddParam(FM_VerifyFileExists, size_t, BufferSize);
     UT_GenStub_AddParam(FM_VerifyFileExists, uint32, EventID);
     UT_GenStub_AddParam(FM_VerifyFileExists, const char *, CmdText);
 
@@ -248,12 +226,12 @@ bool FM_VerifyFileExists(char *Filename, uint32 BufferSize, uint32 EventID, cons
  * Generated stub function for FM_VerifyFileNoExist()
  * ----------------------------------------------------
  */
-bool FM_VerifyFileNoExist(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileNoExist(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
     UT_GenStub_SetupReturnBuffer(FM_VerifyFileNoExist, bool);
 
-    UT_GenStub_AddParam(FM_VerifyFileNoExist, char *, Filename);
-    UT_GenStub_AddParam(FM_VerifyFileNoExist, uint32, BufferSize);
+    UT_GenStub_AddParam(FM_VerifyFileNoExist, const char *, Filename);
+    UT_GenStub_AddParam(FM_VerifyFileNoExist, size_t, BufferSize);
     UT_GenStub_AddParam(FM_VerifyFileNoExist, uint32, EventID);
     UT_GenStub_AddParam(FM_VerifyFileNoExist, const char *, CmdText);
 
@@ -267,12 +245,12 @@ bool FM_VerifyFileNoExist(char *Filename, uint32 BufferSize, uint32 EventID, con
  * Generated stub function for FM_VerifyFileNotOpen()
  * ----------------------------------------------------
  */
-bool FM_VerifyFileNotOpen(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileNotOpen(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
     UT_GenStub_SetupReturnBuffer(FM_VerifyFileNotOpen, bool);
 
-    UT_GenStub_AddParam(FM_VerifyFileNotOpen, char *, Filename);
-    UT_GenStub_AddParam(FM_VerifyFileNotOpen, uint32, BufferSize);
+    UT_GenStub_AddParam(FM_VerifyFileNotOpen, const char *, Filename);
+    UT_GenStub_AddParam(FM_VerifyFileNotOpen, size_t, BufferSize);
     UT_GenStub_AddParam(FM_VerifyFileNotOpen, uint32, EventID);
     UT_GenStub_AddParam(FM_VerifyFileNotOpen, const char *, CmdText);
 
@@ -286,13 +264,17 @@ bool FM_VerifyFileNotOpen(char *Filename, uint32 BufferSize, uint32 EventID, con
  * Generated stub function for FM_VerifyFileState()
  * ----------------------------------------------------
  */
-bool FM_VerifyFileState(FM_File_States State, char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileState(FM_FileStates_Enum_t State,
+                        const char          *Filename,
+                        size_t               BufferSize,
+                        uint32               EventID,
+                        const char          *CmdText)
 {
     UT_GenStub_SetupReturnBuffer(FM_VerifyFileState, bool);
 
-    UT_GenStub_AddParam(FM_VerifyFileState, FM_File_States, State);
-    UT_GenStub_AddParam(FM_VerifyFileState, char *, Filename);
-    UT_GenStub_AddParam(FM_VerifyFileState, uint32, BufferSize);
+    UT_GenStub_AddParam(FM_VerifyFileState, FM_FileStates_Enum_t, State);
+    UT_GenStub_AddParam(FM_VerifyFileState, const char *, Filename);
+    UT_GenStub_AddParam(FM_VerifyFileState, size_t, BufferSize);
     UT_GenStub_AddParam(FM_VerifyFileState, uint32, EventID);
     UT_GenStub_AddParam(FM_VerifyFileState, const char *, CmdText);
 
@@ -306,18 +288,18 @@ bool FM_VerifyFileState(FM_File_States State, char *Filename, uint32 BufferSize,
  * Generated stub function for FM_VerifyNameValid()
  * ----------------------------------------------------
  */
-uint32 FM_VerifyNameValid(char *Name, uint32 BufferSize, uint32 EventID, const char *CmdText)
+FM_FileNameStates_Enum_t FM_VerifyNameValid(const char *Name, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
-    UT_GenStub_SetupReturnBuffer(FM_VerifyNameValid, uint32);
+    UT_GenStub_SetupReturnBuffer(FM_VerifyNameValid, FM_FileNameStates_Enum_t);
 
-    UT_GenStub_AddParam(FM_VerifyNameValid, char *, Name);
-    UT_GenStub_AddParam(FM_VerifyNameValid, uint32, BufferSize);
+    UT_GenStub_AddParam(FM_VerifyNameValid, const char *, Name);
+    UT_GenStub_AddParam(FM_VerifyNameValid, size_t, BufferSize);
     UT_GenStub_AddParam(FM_VerifyNameValid, uint32, EventID);
     UT_GenStub_AddParam(FM_VerifyNameValid, const char *, CmdText);
 
     UT_GenStub_Execute(FM_VerifyNameValid, Basic, NULL);
 
-    return UT_GenStub_GetReturnValue(FM_VerifyNameValid, uint32);
+    return UT_GenStub_GetReturnValue(FM_VerifyNameValid, FM_FileNameStates_Enum_t);
 }
 
 /*

@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -33,13 +32,17 @@
 #include "cfe_tbl_filedef.h"
 #include "fm_platform_cfg.h"
 #include "fm_msg.h"
+#include "fm_tblstruct.h"
+#include "fm_tbl.h"
 
 /*
 ** FM file system free space table header
 */
-static CFE_TBL_FileDef_t CFE_TBL_FileDef
-    __attribute__((__used__)) = {"FM_MonitorTable", FM_APP_NAME "." FM_TABLE_CFE_NAME, FM_TABLE_DEF_DESC,
-                                 FM_TABLE_FILENAME, sizeof(FM_MonitorTable_t)};
+CFE_TBL_FileDef_t CFE_TBL_FileDef = { "FM_MonitorTable",
+                                      FM_APP_NAME "." FM_TABLE_CFE_NAME,
+                                      FM_TABLE_DEF_DESC,
+                                      FM_TABLE_FILENAME,
+                                      sizeof(FM_MonitorTable_t) };
 
 /*
 ** FM file system monitor table data
@@ -55,42 +58,38 @@ static CFE_TBL_FileDef_t CFE_TBL_FileDef
 ** -- the file system name for unused entries is ignored
 */
 FM_MonitorTable_t FM_MonitorTable = {
-    {{
-         /* - 0 - */
-         .Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE, /* Entry Type (unused, volume free, directory estimate) */
-         .Enabled = true,
-         .Name    = "/ram" /* File system name (logical mount point) */
-     },
-     {
-         /* - 1 - */
-         .Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE, /* Entry Type (unused, volume free, directory estimate) */
-         .Enabled = false,
-         .Name    = "/boot" /* File system name (logical mount point) */
-     },
-     {
-         /* - 2 - */
-         .Type =
-             FM_MonitorTableEntry_Type_DIRECTORY_ESTIMATE, /* Entry Type (unused, volume free, directory estimate) */
-         .Enabled = true,
-         .Name    = "/cf" /* File system name (logical mount point) */
-     },
-     {
-         /* - 3 - */
-         .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
-     },
-     {
-         /* - 4 - */
-         .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
-     },
-     {
-         /* - 5 - */
-         .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
-     },
-     {
-         /* - 6 - */
-         .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
-     },
-     {
-         /* - 7 - */
-         .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
-     }}};
+    { {
+          /* - 0 - */
+          .Type =
+              FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE, /* Entry Type (unused, volume free, directory estimate) */
+          .Enabled = true,
+          .Name    = "/ram" /* File system name (logical mount point) */
+      }, {
+          /* - 1 - */
+          .Type =
+              FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE, /* Entry Type (unused, volume free, directory estimate) */
+          .Enabled = false,
+          .Name    = "/boot" /* File system name (logical mount point) */
+      }, {
+          /* - 2 - */
+          .Type =
+              FM_MonitorTableEntry_Type_DIRECTORY_ESTIMATE, /* Entry Type (unused, volume free, directory estimate) */
+          .Enabled = true,
+          .Name    = "/cf" /* File system name (logical mount point) */
+      }, {
+          /* - 3 - */
+          .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
+      }, {
+          /* - 4 - */
+          .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
+      }, {
+          /* - 5 - */
+          .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
+      }, {
+          /* - 6 - */
+          .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
+      }, {
+          /* - 7 - */
+          .Type = FM_MonitorTableEntry_Type_UNUSED /* Entry Type (unused, volume free, directory estimate) */
+      } }
+};
