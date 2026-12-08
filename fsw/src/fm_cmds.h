@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -24,7 +23,8 @@
 #ifndef FM_CMDS_H
 #define FM_CMDS_H
 
-#include "cfe.h"
+#include "cfe_error.h"
+#include "fm_msg.h"
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 /*                                                                 */
@@ -33,7 +33,26 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
 /**
- *  \brief Move File Command Handler Function
+ *  \brief Housekeeping Request Command Handler
+ *
+ *  \par Description
+ *
+ *       Allow CFE Table Services the opportunity to manage the File System
+ *       Free Space Table.  This provides a mechanism to receive table updates.
+ *
+ *       Populate the FM application Housekeeping Telemetry packet.  Timestamp
+ *       the packet and send it to ground via the Software Bus.
+ *
+ *  \par Assumptions, External Events, and Notes: None
+ *
+ *  \param [in]  Msg Pointer to Software Bus command packet.
+ *
+ *  \sa #FM_SendHkCmd_t, #FM_HkTlm_t
+ */
+CFE_Status_t FM_SendHkCmd(const FM_SendHkCmd_t *Msg);
+
+/**
+ *  \brief Noop Command Handler
  *
  *  \par Description
  *       This function generates an event that displays the application version
@@ -41,7 +60,7 @@
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
@@ -49,7 +68,7 @@
  *
  *  \sa #FM_NOOP_CC, #FM_NoopCmd_t
  */
-bool FM_NoopCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_NoopCmd(const FM_NoopCmd_t *Msg);
 
 /**
  *  \brief Reset Counters Command Handler Function
@@ -59,15 +78,15 @@ bool FM_NoopCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_RESET_CC, #FM_ResetCmd_t
+ *  \sa #FM_RESET_COUNTERS_CC, #FM_ResetCountersCmd_t
  */
-bool FM_ResetCountersCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_ResetCountersCmd(const FM_ResetCountersCmd_t *Msg);
 
 /**
  *  \brief Copy File Command Handler Function
@@ -85,15 +104,15 @@ bool FM_ResetCountersCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_COPY_CC, #FM_CopyFileCmd_t
+ *  \sa #FM_COPY_FILE_CC, #FM_CopyFileCmd_t
  */
-bool FM_CopyFileCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_CopyFileCmd(const FM_CopyFileCmd_t *Msg);
 
 /**
  *  \brief Move File Command Handler Function
@@ -104,15 +123,15 @@ bool FM_CopyFileCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_MOVE_CC, #FM_MoveFileCmd_t
+ *  \sa #FM_MOVE_FILE_CC, #FM_MoveFileCmd_t
  */
-bool FM_MoveFileCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_MoveFileCmd(const FM_MoveFileCmd_t *Msg);
 
 /**
  *  \brief Rename File Command Handler Function
@@ -123,15 +142,15 @@ bool FM_MoveFileCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_RENAME_CC, #FM_RenameFileCmd_t
+ *  \sa #FM_RENAME_FILE_CC, #FM_RenameFileCmd_t
  */
-bool FM_RenameFileCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_RenameFileCmd(const FM_RenameFileCmd_t *Msg);
 
 /**
  *  \brief Delete File Command Handler Function
@@ -141,15 +160,15 @@ bool FM_RenameFileCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_DELETE_CC, #FM_DeleteFileCmd_t
+ *  \sa #FM_DELETE_FILE_CC, #FM_DeleteFileCmd_t
  */
-bool FM_DeleteFileCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_DeleteFileCmd(const FM_DeleteFileCmd_t *Msg);
 
 /**
  *  \brief Delete All Files Command Handler Function
@@ -167,17 +186,15 @@ bool FM_DeleteFileCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_DELETE_ALL_CC, #FM_DeleteAllCmd_t
+ *  \sa #FM_DELETE_ALL_FILES_CC, #FM_DeleteAllFilesCmd_t
  */
-bool FM_DeleteAllFilesCmd(const CFE_SB_Buffer_t *BufPtr);
-
-#ifdef FM_INCLUDE_DECOMPRESS
+CFE_Status_t FM_DeleteAllFilesCmd(const FM_DeleteAllFilesCmd_t *Msg);
 
 /**
  *  \brief Decompress Files Command Handler Function
@@ -196,17 +213,15 @@ bool FM_DeleteAllFilesCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_DECOMPRESS_CC, #FM_DecompressCmd_t
+ *  \sa #FM_DECOMPRESS_FILE_CC, #FM_DecompressFileCmd_t
  */
-bool FM_DecompressFileCmd(const CFE_SB_Buffer_t *BufPtr);
-
-#endif
+CFE_Status_t FM_DecompressFileCmd(const FM_DecompressFileCmd_t *Msg);
 
 /**
  *  \brief Concatenate Files Command Handler Function
@@ -226,15 +241,15 @@ bool FM_DecompressFileCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_CONCAT_CC, #FM_ConcatCmd_t
+ *  \sa #FM_CONCAT_FILES_CC, #FM_ConcatFilesCmd_t
  */
-bool FM_ConcatFilesCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_ConcatFilesCmd(const FM_ConcatFilesCmd_t *Msg);
 
 /**
  *  \brief Get File Information Command Handler Function
@@ -253,7 +268,7 @@ bool FM_ConcatFilesCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
@@ -261,7 +276,7 @@ bool FM_ConcatFilesCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \sa #FM_GET_FILE_INFO_CC, #FM_GetFileInfoCmd_t, #FM_FileInfoPkt_t
  */
-bool FM_GetFileInfoCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_GetFileInfoCmd(const FM_GetFileInfoCmd_t *Msg);
 
 /**
  *  \brief Get Open Files List Command Handler Function
@@ -272,7 +287,7 @@ bool FM_GetFileInfoCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
@@ -280,7 +295,7 @@ bool FM_GetFileInfoCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \sa #FM_GET_OPEN_FILES_CC, #FM_GetOpenFilesCmd_t, #FM_OpenFilesPkt_t
  */
-bool FM_GetOpenFilesCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_GetOpenFilesCmd(const FM_GetOpenFilesCmd_t *Msg);
 
 /**
  *  \brief Create Directory Command Handler Function
@@ -290,15 +305,15 @@ bool FM_GetOpenFilesCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_CREATE_DIR_CC, #FM_CreateDirCmd_t
+ *  \sa #FM_CREATE_DIRECTORY_CC, #FM_CreateDirectoryCmd_t
  */
-bool FM_CreateDirectoryCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_CreateDirectoryCmd(const FM_CreateDirectoryCmd_t *Msg);
 
 /**
  *  \brief Delete Directory Command Handler Function
@@ -308,15 +323,15 @@ bool FM_CreateDirectoryCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_DELETE_DIR_CC, #FM_DeleteDirCmd_t
+ *  \sa #FM_DELETE_DIRECTORY_CC, #FM_DeleteDirectoryCmd_t
  */
-bool FM_DeleteDirectoryCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_DeleteDirectoryCmd(const FM_DeleteDirectoryCmd_t *Msg);
 
 /**
  *  \brief Get Directory List to Packet Command Handler Function
@@ -334,16 +349,16 @@ bool FM_DeleteDirectoryCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_GET_DIR_FILE_CC, #FM_GetDirFileCmd_t,
+ *  \sa #FM_GET_DIR_LIST_FILE_CC, #FM_GetDirListFileCmd_t,
  *      #FM_DirListFileStats_t, FM_DirListEntry_t
  */
-bool FM_GetDirListFileCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_GetDirListFileCmd(const FM_GetDirListFileCmd_t *Msg);
 
 /**
  *  \brief Get Directory List to Packet Command Handler Function
@@ -362,15 +377,15 @@ bool FM_GetDirListFileCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_GET_DIR_PKT_CC, #FM_GetDirPktCmd_t, #FM_DirListPkt_t
+ *  \sa #FM_GET_DIR_LIST_PKT_CC, #FM_GetDirListPktCmd_t, #FM_DirListPkt_t
  */
-bool FM_GetDirListPktCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_GetDirListPktCmd(const FM_GetDirListPktCmd_t *Msg);
 
 /**
  *  \brief Monitor Filesystem Command Handler Function
@@ -382,7 +397,7 @@ bool FM_GetDirListPktCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
@@ -390,7 +405,7 @@ bool FM_GetDirListPktCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \sa #FM_MONITOR_FILESYSTEM_SPACE_CC, #FM_MonitorFilesystemSpaceCmd_t, #FM_MonitorReportPkt_t
  */
-bool FM_MonitorFilesystemSpaceCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_MonitorFilesystemSpaceCmd(const FM_MonitorFilesystemSpaceCmd_t *Msg);
 
 /**
  *  \brief Set Table Entry State Command Handler Function
@@ -401,7 +416,7 @@ bool FM_MonitorFilesystemSpaceCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
@@ -409,7 +424,7 @@ bool FM_MonitorFilesystemSpaceCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \sa #FM_SET_TABLE_STATE_CC, #FM_SetTableStateCmd_t, #FM_MonitorTableEntry_t
  */
-bool FM_SetTableStateCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_SetTableStateCmd(const FM_SetTableStateCmd_t *Msg);
 
 /**
  *  \brief Set File Permissions of a file
@@ -419,14 +434,14 @@ bool FM_SetTableStateCmd(const CFE_SB_Buffer_t *BufPtr);
  *
  *  \par Assumptions, External Events, and Notes:
  *
- *  \param [in]  BufPtr Pointer to Software Bus command packet.
+ *  \param [in]  Msg Pointer to Software Bus command packet.
  *
  *  \return Boolean command success response
  *  \retval true  Command successful
  *  \retval false Command not successful
  *
- *  \sa #FM_SET_FILE_PERM_CC, #FM_SetPermCmd_t, #FM_SET_PERM_CMD_EID, #FM_SET_PERM_ERR_EID
+ *  \sa #FM_SET_PERMISSIONS_CC, #FM_SetPermissionsCmd_t, #FM_SET_PERM_CMD_INF_EID, #FM_SET_PERM_ERR_EID
  */
-bool FM_SetPermissionsCmd(const CFE_SB_Buffer_t *BufPtr);
+CFE_Status_t FM_SetPermissionsCmd(const FM_SetPermissionsCmd_t *Msg);
 
 #endif

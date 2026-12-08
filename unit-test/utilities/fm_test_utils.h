@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -25,8 +24,20 @@
 #include "common_types.h"
 
 #include "fm_platform_cfg.h"
-#include "fm_app.h"
+#include "fm_msg.h"
 #include "utstubs.h"
+
+/* ====== */
+/* Macros */
+/* ====== */
+
+#define ADD_TEST(test) UtTest_Add(test, FM_Test_Setup, FM_Test_Teardown, #test)
+#define FM_UT_OBJID_1  OS_ObjectIdFromInteger(1)
+#define FM_UT_OBJID_2  OS_ObjectIdFromInteger(2)
+
+/* ======== */
+/* Typedefs */
+/* ======== */
 
 typedef struct
 {
@@ -37,36 +48,11 @@ typedef struct
 
 extern CFE_EVS_SendEvent_context_t context_CFE_EVS_SendEvent[];
 
-/* Command buffer typedef for any handler */
-typedef union
-{
-    CFE_SB_Buffer_t                Buf;
-    FM_HousekeepingCmd_t           HousekeepingCmd;
-    FM_NoopCmd_t                   NoopCmd;
-    FM_ResetCmd_t                  ResetCmd;
-    FM_CopyFileCmd_t               CopyFileCmd;
-    FM_MoveFileCmd_t               MoveFileCmd;
-    FM_RenameFileCmd_t             RenameFileCmd;
-    FM_DeleteFileCmd_t             DeleteFileCmd;
-    FM_DeleteAllCmd_t              DeleteAllCmd;
-    FM_DecompressCmd_t             DecompressCmd;
-    FM_ConcatCmd_t                 ConcatCmd;
-    FM_GetFileInfoCmd_t            GetFileInfoCmd;
-    FM_GetOpenFilesCmd_t           GetOpenFilesCmd;
-    FM_CreateDirCmd_t              CreateDirCmd;
-    FM_DeleteDirCmd_t              DeleteDirCmd;
-    FM_GetDirFileCmd_t             GetDirFileCmd;
-    FM_GetDirPktCmd_t              GetDirPktCmd;
-    FM_MonitorFilesystemSpaceCmd_t GetFreeSpaceCmd;
-    FM_SetTableStateCmd_t          SetTableStateCmd;
-    FM_SetPermCmd_t                SetPermCmd;
-} UT_CmdBuf_t;
+/* =================== */
+/* Function Prototypes */
+/* =================== */
 
-extern UT_CmdBuf_t UT_CmdBuf;
-
-/* Unit test osal ID, generic w/ no type */
-#define FM_UT_OBJID_1 OS_ObjectIdFromInteger(1)
-#define FM_UT_OBJID_2 OS_ObjectIdFromInteger(2)
+void FM_Test_Verify_Event(uint8 IssuedOrder, uint16 EventId, uint16 EventType, const char *EventText);
 
 void FM_Test_Setup(void);
 

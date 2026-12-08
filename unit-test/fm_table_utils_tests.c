@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -24,9 +23,11 @@
 
 #include "cfe.h"
 #include "fm_platform_cfg.h"
-#include "fm_msg.h"
+#include "fm_app.h"
+#include "fm_table_utils.h"
+#include "fm_eventids.h"
 #include "fm_tbl.h"
-#include "fm_events.h"
+#include "fm_extern_typedefs.h"
 
 #include <string.h>
 
@@ -55,7 +56,7 @@ uint8 call_count_CFE_EVS_SendEvent;
 /************************/
 void Test_FM_TableInit_Success(void)
 {
-    int32 Result;
+    CFE_Status_t Result;
 
     UT_SetDefaultReturnValue(UT_KEY(CFE_TBL_Register), CFE_SUCCESS);
 
@@ -69,7 +70,7 @@ void Test_FM_TableInit_Success(void)
 
 void Test_FM_TableInit_Fail(void)
 {
-    int32 Result;
+    CFE_Status_t Result;
 
     UT_SetDefaultReturnValue(UT_KEY(CFE_TBL_Register), -1);
 
@@ -87,36 +88,39 @@ void Test_FM_TableInit_Fail(void)
 
 void Test_FM_ValidateTable_Success(void)
 {
-    FM_MonitorTable_t DummyTable;
+    FM_MonitorTable_t Table;
+    int               i;
+    int32             strCmpResult;
+    char              ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
+    int32             Result;
 
-    for (int i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
+    for (i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
     {
         if ((i & 2) == 0)
         {
-            DummyTable.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
+            Table.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
         }
         else
         {
-            DummyTable.Entries[i].Type = FM_MonitorTableEntry_Type_DIRECTORY_ESTIMATE;
+            Table.Entries[i].Type = FM_MonitorTableEntry_Type_DIRECTORY_ESTIMATE;
             ;
         }
         if ((i & 1) == 0)
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
         }
         else
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
         }
-        snprintf(DummyTable.Entries[i].Name, OS_MAX_PATH_LEN, "Test");
+        snprintf(Table.Entries[i].Name, CFE_MISSION_MAX_PATH_LEN, "Test");
     }
 
-    int32 strCmpResult;
-    char  ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
-    snprintf(ExpectedEventString, CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
+    snprintf(ExpectedEventString,
+             CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
              "Free Space Table verify results: good entries = %%d, bad = %%d, unused = %%d");
 
-    int32 Result = FM_ValidateTable(&DummyTable);
+    Result = FM_ValidateTable(&Table);
 
     call_count_CFE_EVS_SendEvent = UT_GetStubCount(UT_KEY(CFE_EVS_SendEvent));
 
@@ -138,7 +142,8 @@ void Test_FM_ValidateTable_NullTable(void)
 {
     int32 strCmpResult;
     char  ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
-    snprintf(ExpectedEventString, CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
+    snprintf(ExpectedEventString,
+             CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
              "Free Space Table verify error - null pointer detected");
 
     int32 Result = FM_ValidateTable(NULL);
@@ -161,29 +166,32 @@ void Test_FM_ValidateTable_NullTable(void)
 
 void Test_FM_ValidateTable_UnusedEntry(void)
 {
-    FM_MonitorTable_t DummyTable;
+    FM_MonitorTable_t Table;
+    int               i;
+    int32             strCmpResult;
+    char              ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
+    CFE_Status_t      Result;
 
-    for (int i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
+    for (i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
     {
-        DummyTable.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
+        Table.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
         if ((i % 2) == 0)
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
         }
         else
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
         }
-        snprintf(DummyTable.Entries[i].Name, OS_MAX_PATH_LEN, "Test");
+        snprintf(Table.Entries[i].Name, CFE_MISSION_MAX_PATH_LEN, "Test");
     }
-    DummyTable.Entries[0].Type = FM_MonitorTableEntry_Type_UNUSED;
+    Table.Entries[0].Type = FM_MonitorTableEntry_Type_UNUSED;
 
-    int32 strCmpResult;
-    char  ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
-    snprintf(ExpectedEventString, CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
+    snprintf(ExpectedEventString,
+             CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
              "Free Space Table verify results: good entries = %%d, bad = %%d, unused = %%d");
 
-    int32 Result = FM_ValidateTable(&DummyTable);
+    Result = FM_ValidateTable(&Table);
 
     call_count_CFE_EVS_SendEvent = UT_GetStubCount(UT_KEY(CFE_EVS_SendEvent));
 
@@ -203,36 +211,40 @@ void Test_FM_ValidateTable_UnusedEntry(void)
 
 void Test_FM_ValidateTable_BadEntryState(void)
 {
-    FM_MonitorTable_t DummyTable;
+    FM_MonitorTable_t Table;
+    int               i;
+    int32             strCmpResult;
+    char              ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
+    char              ExpectedEventString2[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
+    CFE_Status_t      Result;
 
-    for (int i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
+    for (i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
     {
-        DummyTable.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
+        Table.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
         if ((i % 2) == 0)
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
         }
         else
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
         }
 
-        snprintf(DummyTable.Entries[i].Name, OS_MAX_PATH_LEN, "Test");
+        snprintf(Table.Entries[i].Name, CFE_MISSION_MAX_PATH_LEN, "Test");
     }
 
-    DummyTable.Entries[0].Type = 99;
-    DummyTable.Entries[1].Type = 99;
+    Table.Entries[0].Type = 99;
+    Table.Entries[1].Type = 99;
 
-    int32 strCmpResult;
-    char  ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
-    char  ExpectedEventString2[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
-    snprintf(ExpectedEventString, CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
+    snprintf(ExpectedEventString,
+             CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
              "Table verify error: index = %%d, invalid type = %%u");
 
-    snprintf(ExpectedEventString2, CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
+    snprintf(ExpectedEventString2,
+             CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
              "Free Space Table verify results: good entries = %%d, bad = %%d, unused = %%d");
 
-    int32 Result = FM_ValidateTable(&DummyTable);
+    Result = FM_ValidateTable(&Table);
 
     call_count_CFE_EVS_SendEvent = UT_GetStubCount(UT_KEY(CFE_EVS_SendEvent));
 
@@ -260,32 +272,36 @@ void Test_FM_ValidateTable_BadEntryState(void)
 
 void Test_FM_ValidateTable_EmptyName(void)
 {
-    FM_MonitorTable_t DummyTable;
+    FM_MonitorTable_t Table;
+    int               i;
+    int32             strCmpResult;
+    char              ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
+    char              ExpectedEventString2[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
+    CFE_Status_t      Result;
 
-    for (int i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
+    for (i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
     {
-        DummyTable.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
+        Table.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
         if ((i % 2) == 0)
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
         }
         else
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
         }
-        DummyTable.Entries[i].Name[0] = '\0';
+        Table.Entries[i].Name[0] = '\0';
     }
 
-    int32 strCmpResult;
-    char  ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
-    char  ExpectedEventString2[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
-    snprintf(ExpectedEventString, CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
+    snprintf(ExpectedEventString,
+             CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
              "Free Space Table verify error: index = %%d, empty name string");
 
-    snprintf(ExpectedEventString2, CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
+    snprintf(ExpectedEventString2,
+             CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
              "Free Space Table verify results: good entries = %%d, bad = %%d, unused = %%d");
 
-    int32 Result = FM_ValidateTable(&DummyTable);
+    Result = FM_ValidateTable(&Table);
 
     call_count_CFE_EVS_SendEvent = UT_GetStubCount(UT_KEY(CFE_EVS_SendEvent));
 
@@ -313,36 +329,40 @@ void Test_FM_ValidateTable_EmptyName(void)
 
 void Test_FM_ValidateTable_NameTooLong(void)
 {
-    FM_MonitorTable_t DummyTable;
+    FM_MonitorTable_t Table;
+    int               i;
+    int32             strCmpResult;
+    char              ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
+    char              ExpectedEventString2[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
+    CFE_Status_t      Result;
 
-    for (int i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
+    for (i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
     {
-        DummyTable.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
+        Table.Entries[i].Type = FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE;
         if ((i % 2) == 0)
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_DISABLED;
         }
         else
         {
-            DummyTable.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
+            Table.Entries[i].Enabled = FM_TABLE_ENTRY_ENABLED;
         }
 
-        snprintf(DummyTable.Entries[i].Name, OS_MAX_PATH_LEN, "Test");
+        snprintf(Table.Entries[i].Name, CFE_MISSION_MAX_PATH_LEN, "Test");
     }
 
-    memset(DummyTable.Entries[0].Name, 'A', sizeof(DummyTable.Entries[0].Name));
-    memset(DummyTable.Entries[1].Name, 'A', sizeof(DummyTable.Entries[1].Name));
+    memset(Table.Entries[0].Name, 'A', sizeof(Table.Entries[0].Name));
+    memset(Table.Entries[1].Name, 'A', sizeof(Table.Entries[1].Name));
 
-    int32 strCmpResult;
-    char  ExpectedEventString[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
-    char  ExpectedEventString2[CFE_MISSION_EVS_MAX_MESSAGE_LENGTH];
-    snprintf(ExpectedEventString, CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
+    snprintf(ExpectedEventString,
+             CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
              "Free Space Table verify error: index = %%d, name too long");
 
-    snprintf(ExpectedEventString2, CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
+    snprintf(ExpectedEventString2,
+             CFE_MISSION_EVS_MAX_MESSAGE_LENGTH,
              "Free Space Table verify results: good entries = %%d, bad = %%d, unused = %%d");
 
-    int32 Result = FM_ValidateTable(&DummyTable);
+    Result = FM_ValidateTable(&Table);
 
     call_count_CFE_EVS_SendEvent = UT_GetStubCount(UT_KEY(CFE_EVS_SendEvent));
 
@@ -370,39 +390,37 @@ void Test_FM_ValidateTable_NameTooLong(void)
 
 void Test_FM_AcquireTablePointers_Success(void)
 {
-    FM_MonitorTable_t DummyTable;
+    FM_MonitorTable_t Table;
 
     UT_SetDefaultReturnValue(UT_KEY(CFE_TBL_GetAddress), CFE_SUCCESS);
 
-    FM_GlobalData.MonitorTablePtr = &DummyTable;
+    FM_AppData.MonitorTablePtr = &Table;
 
-    FM_AcquireTablePointers();
+    UtAssert_VOIDCALL(FM_AcquireTablePointers());
 
-    UtAssert_NOT_NULL(FM_GlobalData.MonitorTablePtr);
+    UtAssert_NOT_NULL(FM_AppData.MonitorTablePtr);
 }
 
 void Test_FM_AcquireTablePointers_Fail(void)
 {
-    FM_MonitorTable_t DummyTable;
+    FM_MonitorTable_t Table;
 
     UT_SetDefaultReturnValue(UT_KEY(CFE_TBL_GetAddress), CFE_TBL_ERR_NEVER_LOADED);
 
-    FM_GlobalData.MonitorTablePtr = &DummyTable;
+    FM_AppData.MonitorTablePtr = &Table;
 
-    FM_AcquireTablePointers();
+    UtAssert_VOIDCALL(FM_AcquireTablePointers());
 
-    UtAssert_NULL(FM_GlobalData.MonitorTablePtr);
+    UtAssert_NULL(FM_AppData.MonitorTablePtr);
 }
 
 void Test_FM_ReleaseTablePointers(void)
 {
-    FM_MonitorTable_t DummyTable;
+    FM_MonitorTable_t Table;
 
-    FM_GlobalData.MonitorTablePtr = &DummyTable;
+    FM_AppData.MonitorTablePtr = &Table;
 
-    FM_ReleaseTablePointers();
-
-    UtAssert_NULL(FM_GlobalData.MonitorTablePtr);
+    UtAssert_VOIDCALL(FM_ReleaseTablePointers());
 }
 
 /*
@@ -420,17 +438,19 @@ void UtTest_Setup(void)
 
     UtTest_Add(Test_FM_ValidateTable_UnusedEntry, FM_Test_Setup, FM_Test_Teardown, "Test_FM_ValidateTable_UnusedEntry");
 
-    UtTest_Add(Test_FM_ValidateTable_BadEntryState, FM_Test_Setup, FM_Test_Teardown,
+    UtTest_Add(Test_FM_ValidateTable_BadEntryState,
+               FM_Test_Setup,
+               FM_Test_Teardown,
                "Test_FM_ValidateTable_BadEntryState");
 
     UtTest_Add(Test_FM_ValidateTable_EmptyName, FM_Test_Setup, FM_Test_Teardown, "Test_FM_ValidateTable_EmptyName");
 
     UtTest_Add(Test_FM_ValidateTable_NameTooLong, FM_Test_Setup, FM_Test_Teardown, "Test_FM_ValidateTable_NameTooLong");
 
-    UtTest_Add(Test_FM_AcquireTablePointers_Success, FM_Test_Setup, FM_Test_Teardown,
+    UtTest_Add(Test_FM_AcquireTablePointers_Success,
+               FM_Test_Setup,
+               FM_Test_Teardown,
                "Test_FM_AcquireTablePointers_Success");
-
     UtTest_Add(Test_FM_AcquireTablePointers_Fail, FM_Test_Setup, FM_Test_Teardown, "Test_FM_AcquireTablePointers_Fail");
-
     UtTest_Add(Test_FM_ReleaseTablePointers, FM_Test_Setup, FM_Test_Teardown, "Test_FM_ReleaseTablePointers");
 }

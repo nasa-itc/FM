@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -26,9 +25,10 @@
  */
 
 #include "fm_platform_cfg.h"
-#include "fm_msg.h"
+#include "fm_app.h"
+#include "fm_table_utils.h"
+#include "fm_eventids.h"
 #include "fm_tbl.h"
-#include "fm_events.h"
 
 #include <string.h>
 
@@ -38,22 +38,24 @@
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-int32 FM_TableInit(void)
+CFE_Status_t FM_TableInit(void)
 {
-    int32 Status;
+    CFE_Status_t Status;
 
     /* Initialize file system free space table pointer */
-    FM_GlobalData.MonitorTablePtr = NULL;
+    FM_AppData.MonitorTablePtr = NULL;
 
     /* Register the file system free space table - this must succeed! */
-    Status = CFE_TBL_Register(&FM_GlobalData.MonitorTableHandle, FM_TABLE_CFE_NAME, sizeof(FM_MonitorTable_t),
+    Status = CFE_TBL_Register(&FM_AppData.MonitorTableHandle,
+                              FM_TABLE_CFE_NAME,
+                              sizeof(FM_MonitorTable_t),
                               (CFE_TBL_OPT_SNGL_BUFFER | CFE_TBL_OPT_LOAD_DUMP),
                               (CFE_TBL_CallbackFuncPtr_t)FM_ValidateTable);
 
     if (Status == CFE_SUCCESS)
     {
         /* Make an attempt to load the default table data - OK if this fails */
-        CFE_TBL_Load(FM_GlobalData.MonitorTableHandle, CFE_TBL_SRC_FILE, FM_TABLE_DEF_NAME);
+        CFE_TBL_Load(FM_AppData.MonitorTableHandle, CFE_TBL_SRC_FILE, FM_TABLE_DEF_NAME);
 
         /* Allow cFE a chance to dump, update, etc. */
         FM_AcquireTablePointers();
@@ -68,11 +70,11 @@ int32 FM_TableInit(void)
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-int32 FM_ValidateTable(FM_MonitorTable_t *TablePtr)
+CFE_Status_t FM_ValidateTable(FM_MonitorTable_t *TablePtr)
 {
-    int32 Result = CFE_SUCCESS;
-    int32 NameLength;
-    int32 i = 0;
+    CFE_Status_t Result = CFE_SUCCESS;
+    int32        NameLength;
+    int32        i = 0;
 
     int32 CountGood   = 0;
     int32 CountBad    = 0;
@@ -83,7 +85,8 @@ int32 FM_ValidateTable(FM_MonitorTable_t *TablePtr)
     /* Verify the table pointer is valid */
     if (TablePtr == NULL)
     {
-        CFE_EVS_SendEvent(FM_TABLE_VERIFY_NULL_PTR_ERR_EID, CFE_EVS_EventType_ERROR,
+        CFE_EVS_SendEvent(FM_TABLE_VERIFY_NULL_PTR_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
                           "Free Space Table verify error - null pointer detected");
 
         return FM_TABLE_VALIDATION_ERR;
@@ -106,8 +109,8 @@ int32 FM_ValidateTable(FM_MonitorTable_t *TablePtr)
     for (i = 0; i < FM_TABLE_ENTRY_COUNT; i++)
     {
         /* Validate file system name if state is enabled or disabled */
-        if (EntryPtr->Type == FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE ||
-            EntryPtr->Type == FM_MonitorTableEntry_Type_DIRECTORY_ESTIMATE)
+        if (EntryPtr->Type == FM_MonitorTableEntry_Type_VOLUME_FREE_SPACE
+            || EntryPtr->Type == FM_MonitorTableEntry_Type_DIRECTORY_ESTIMATE)
         {
             /* Search file system name buffer for a string terminator */
             for (NameLength = 0; NameLength < OS_MAX_PATH_LEN; NameLength++)
@@ -126,8 +129,10 @@ int32 FM_ValidateTable(FM_MonitorTable_t *TablePtr)
                 /* Send event describing first error only*/
                 if (CountBad == 1)
                 {
-                    CFE_EVS_SendEvent(FM_TABLE_VERIFY_EMPTY_ERR_EID, CFE_EVS_EventType_ERROR,
-                                      "Free Space Table verify error: index = %d, empty name string", (int)i);
+                    CFE_EVS_SendEvent(FM_TABLE_VERIFY_EMPTY_ERR_EID,
+                                      CFE_EVS_EventType_ERROR,
+                                      "Free Space Table verify error: index = %d, empty name string",
+                                      (int)i);
                 }
             }
             else if (NameLength == OS_MAX_PATH_LEN)
@@ -138,8 +143,10 @@ int32 FM_ValidateTable(FM_MonitorTable_t *TablePtr)
                 /* Send event describing first error only*/
                 if (CountBad == 1)
                 {
-                    CFE_EVS_SendEvent(FM_TABLE_VERIFY_TOOLONG_ERR_EID, CFE_EVS_EventType_ERROR,
-                                      "Free Space Table verify error: index = %d, name too long", (int)i);
+                    CFE_EVS_SendEvent(FM_TABLE_VERIFY_TOOLONG_ERR_EID,
+                                      CFE_EVS_EventType_ERROR,
+                                      "Free Space Table verify error: index = %d, name too long",
+                                      (int)i);
                 }
             }
             else
@@ -161,8 +168,10 @@ int32 FM_ValidateTable(FM_MonitorTable_t *TablePtr)
             /* Send event describing first error only*/
             if (CountBad == 1)
             {
-                CFE_EVS_SendEvent(FM_TABLE_VERIFY_BAD_STATE_ERR_EID, CFE_EVS_EventType_ERROR,
-                                  "Table verify error: index = %d, invalid type = %u", (int)i,
+                CFE_EVS_SendEvent(FM_TABLE_VERIFY_BAD_STATE_ERR_EID,
+                                  CFE_EVS_EventType_ERROR,
+                                  "Table verify error: index = %d, invalid type = %u",
+                                  (int)i,
                                   (unsigned int)EntryPtr->Type);
             }
         }
@@ -171,9 +180,12 @@ int32 FM_ValidateTable(FM_MonitorTable_t *TablePtr)
     }
 
     /* Display verify results */
-    CFE_EVS_SendEvent(FM_TABLE_VERIFY_EID, CFE_EVS_EventType_INFORMATION,
-                      "Free Space Table verify results: good entries = %d, bad = %d, unused = %d", (int)CountGood,
-                      (int)CountBad, (int)CountUnused);
+    CFE_EVS_SendEvent(FM_TABLE_VERIFY_EID,
+                      CFE_EVS_EventType_INFORMATION,
+                      "Free Space Table verify results: good entries = %d, bad = %d, unused = %d",
+                      (int)CountGood,
+                      (int)CountBad,
+                      (int)CountUnused);
 
     if (CountBad != 0)
     {
@@ -191,18 +203,18 @@ int32 FM_ValidateTable(FM_MonitorTable_t *TablePtr)
 
 void FM_AcquireTablePointers(void)
 {
-    int32 Status;
+    CFE_Status_t Status;
 
     /* Allow cFE an opportunity to make table updates */
-    CFE_TBL_Manage(FM_GlobalData.MonitorTableHandle);
+    CFE_TBL_Manage(FM_AppData.MonitorTableHandle);
 
     /* Acquire pointer to file system free space table */
-    Status = CFE_TBL_GetAddress((void *)&FM_GlobalData.MonitorTablePtr, FM_GlobalData.MonitorTableHandle);
+    Status = CFE_TBL_GetAddress((void *)&FM_AppData.MonitorTablePtr, FM_AppData.MonitorTableHandle);
 
     if (Status == CFE_TBL_ERR_NEVER_LOADED)
     {
         /* Make sure we don't try to use the empty table buffer */
-        FM_GlobalData.MonitorTablePtr = NULL;
+        FM_AppData.MonitorTablePtr = NULL;
     }
 }
 
@@ -215,8 +227,8 @@ void FM_AcquireTablePointers(void)
 void FM_ReleaseTablePointers(void)
 {
     /* Release pointer to file system free space table */
-    CFE_TBL_ReleaseAddress(FM_GlobalData.MonitorTableHandle);
+    CFE_TBL_ReleaseAddress(FM_AppData.MonitorTableHandle);
 
     /* Prevent table pointer use while released */
-    FM_GlobalData.MonitorTablePtr = NULL;
+    FM_AppData.MonitorTablePtr = NULL;
 }

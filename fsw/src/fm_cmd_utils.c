@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -26,43 +25,19 @@
  */
 
 #include "cfe.h"
+#include "fm_app.h"
 #include "fm_msg.h"
 #include "fm_cmd_utils.h"
 #include "fm_child.h"
 #include "fm_perfids.h"
-#include "fm_events.h"
+#include "fm_eventids.h"
+#include "fm_extern_typedefs.h"
 
 #include <string.h>
 #include <ctype.h>
 
 static uint32 OpenFileCount = 0;
 static bool   FileIsOpen    = false;
-
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-/*                                                                 */
-/* FM utility function -- verify command packet length             */
-/*                                                                 */
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
-
-bool FM_IsValidCmdPktLength(const CFE_MSG_Message_t *MsgPtr, size_t ExpectedLength, uint32 EventID, const char *CmdText)
-{
-    bool   FunctionResult = true;
-    size_t ActualLength   = 0;
-
-    CFE_MSG_GetSize(MsgPtr, &ActualLength);
-
-    /* Verify command packet length */
-    if (ActualLength != ExpectedLength)
-    {
-        FunctionResult = false;
-
-        CFE_EVS_SendEvent(EventID, CFE_EVS_EventType_ERROR,
-                          "%s error: invalid command packet length: expected = %d, actual = %d", CmdText,
-                          (int)ExpectedLength, (int)ActualLength);
-    }
-
-    return FunctionResult;
-}
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 /*                                                                 */
@@ -105,14 +80,14 @@ static void LoadOpenFileData(osal_id_t ObjId, void *CallbackArg)
         {
             if (OS_FDGetInfo(ObjId, &FdProp) == OS_SUCCESS)
             {
-                strncpy(OpenFilesData[OpenFileCount].LogicalName, FdProp.Path, OS_MAX_PATH_LEN);
+                strncpy(OpenFilesData[OpenFileCount].LogicalName, FdProp.Path, CFE_MISSION_MAX_PATH_LEN);
 
                 /* Get the name of the application that opened the file */
                 memset(&TaskInfo, 0, sizeof(TaskInfo));
 
                 if (OS_TaskGetInfo(FdProp.User, &TaskInfo) == OS_SUCCESS)
                 {
-                    strncpy(OpenFilesData[OpenFileCount].AppName, (char *)TaskInfo.name, OS_MAX_API_NAME);
+                    strncpy(OpenFilesData[OpenFileCount].App, (char *)TaskInfo.name, CFE_MISSION_MAX_API_LEN);
                 }
             }
         }
@@ -121,11 +96,11 @@ static void LoadOpenFileData(osal_id_t ObjId, void *CallbackArg)
     }
 }
 
-uint32 FM_GetOpenFilesData(const FM_OpenFilesEntry_t *OpenFilesData)
+uint32 FM_GetOpenFilesData(FM_OpenFilesEntry_t *OpenFilesData)
 {
     OpenFileCount = 0;
 
-    OS_ForEachObject(OS_OBJECT_CREATOR_ANY, LoadOpenFileData, (void *)OpenFilesData);
+    OS_ForEachObject(OS_OBJECT_CREATOR_ANY, LoadOpenFileData, OpenFilesData);
 
     return OpenFileCount;
 }
@@ -138,7 +113,7 @@ uint32 FM_GetOpenFilesData(const FM_OpenFilesEntry_t *OpenFilesData)
 
 static void SearchOpenFileData(osal_id_t ObjId, void *CallbackArg)
 {
-    char *         Fname = (char *)CallbackArg;
+    const char    *Fname = (const char *)CallbackArg;
     OS_file_prop_t FdProp;
 
     memset(&FdProp, 0, sizeof(FdProp));
@@ -157,12 +132,12 @@ static void SearchOpenFileData(osal_id_t ObjId, void *CallbackArg)
     }
 }
 
-uint32 FM_GetFilenameState(char *Filename, uint32 BufferSize, bool FileInfoCmd)
+FM_FileNameStates_Enum_t FM_GetFilenameState(const char *Filename, size_t BufferSize, bool FileInfoCmd)
 {
-    os_fstat_t FileStatus;
-    uint32     FilenameState   = FM_NAME_IS_INVALID;
-    bool       FilenameIsValid = false;
-    int32      StringLength;
+    os_fstat_t               FileStatus;
+    FM_FileNameStates_Enum_t FilenameState   = FM_FileNameStates_INVALID;
+    bool                     FilenameIsValid = false;
+    int32                    StringLength;
 
     memset(&FileStatus, 0, sizeof(FileStatus));
 
@@ -194,41 +169,41 @@ uint32 FM_GetFilenameState(char *Filename, uint32 BufferSize, bool FileInfoCmd)
             if (OS_FILESTAT_ISDIR(FileStatus))
             {
                 /* Filename is a directory */
-                FilenameState = FM_NAME_IS_DIRECTORY;
+                FilenameState = FM_FileNameStates_DIRECTORY;
             }
             else
             {
                 /* Filename is a file, but is it open? */
-                FilenameState = FM_NAME_IS_FILE_CLOSED;
+                FilenameState = FM_FileNameStates_FILE_CLOSED;
                 FileIsOpen    = false;
 
-                OS_ForEachObject(OS_OBJECT_CREATOR_ANY, SearchOpenFileData, Filename);
+                OS_ForEachObject(OS_OBJECT_CREATOR_ANY, SearchOpenFileData, (void *)Filename);
 
                 if (FileIsOpen == true)
                 {
-                    FilenameState = FM_NAME_IS_FILE_OPEN;
+                    FilenameState = FM_FileNameStates_FILE_OPEN;
                 }
             }
 
             /* Save the last modify time and file size for File Info commands */
             if (FileInfoCmd)
             {
-                FM_GlobalData.FileStatTime = OS_FILESTAT_TIME(FileStatus);
-                FM_GlobalData.FileStatSize = OS_FILESTAT_SIZE(FileStatus);
-                FM_GlobalData.FileStatMode = OS_FILESTAT_MODE(FileStatus);
+                FM_AppData.FileStatTime = OS_FILESTAT_TIME(FileStatus);
+                FM_AppData.FileStatSize = OS_FILESTAT_SIZE(FileStatus);
+                FM_AppData.FileStatMode = OS_FILESTAT_MODE(FileStatus);
             }
         }
         else
         {
             /* Cannot get file stat - therefore does not exist */
-            FilenameState = FM_NAME_IS_NOT_IN_USE;
+            FilenameState = FM_FileNameStates_NOT_IN_USE;
 
             /* Save the last modify time and file size for File Info commands */
             if (FileInfoCmd)
             {
-                FM_GlobalData.FileStatSize = 0;
-                FM_GlobalData.FileStatTime = 0;
-                FM_GlobalData.FileStatMode = 0;
+                FM_AppData.FileStatSize = 0;
+                FM_AppData.FileStatTime = 0;
+                FM_AppData.FileStatMode = 0;
             }
         }
     }
@@ -242,18 +217,22 @@ uint32 FM_GetFilenameState(char *Filename, uint32 BufferSize, bool FileInfoCmd)
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-uint32 FM_VerifyNameValid(char *Name, uint32 BufferSize, uint32 EventID, const char *CmdText)
+FM_FileNameStates_Enum_t FM_VerifyNameValid(const char *Name, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
-    uint32 FilenameState = FM_NAME_IS_INVALID;
+    char                     LocalFile[1 + CFE_MISSION_MAX_PATH_LEN];
+    FM_FileNameStates_Enum_t FilenameState = FM_FileNameStates_INVALID;
 
-    /* Looking for filename state != FM_NAME_IS_INVALID */
+    /* Looking for filename state != FM_FileNameStates_INVALID */
     FilenameState = FM_GetFilenameState(Name, BufferSize, true);
 
-    if (FilenameState == FM_NAME_IS_INVALID)
+    if (FilenameState == FM_FileNameStates_INVALID)
     {
-        /* Insert a terminator in case the invalid string did not have one */
-        Name[BufferSize - 1] = '\0';
-        CFE_EVS_SendEvent(EventID, CFE_EVS_EventType_ERROR, "%s error: invalid name: name = %s", CmdText, Name);
+        /*
+         * This function provided by SB will copy the string from a fixed-size buffer,
+         * and always ensures the result is null-terminated
+         */
+        CFE_SB_MessageStringGet(LocalFile, Name, NULL, sizeof(LocalFile), BufferSize);
+        CFE_EVS_SendEvent(EventID, CFE_EVS_EventType_ERROR, "%s error: invalid name: name = %s", CmdText, LocalFile);
     }
 
     return FilenameState;
@@ -265,99 +244,112 @@ uint32 FM_VerifyNameValid(char *Name, uint32 BufferSize, uint32 EventID, const c
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-bool FM_VerifyFileState(FM_File_States State, char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileState(FM_FileStates_Enum_t State,
+                        const char          *Filename,
+                        size_t               BufferSize,
+                        uint32               EventID,
+                        const char          *CmdText)
 {
-    bool   Result                = false;
-    uint32 FilenameState         = FM_NAME_IS_INVALID;
-    uint32 ErrorCode             = FM_FNAME_INVALID_EID_OFFSET;
-    int32  SpecLen               = OS_MAX_PATH_LEN;
-    char   Spec[OS_MAX_PATH_LEN] = "\0";
+    bool        Result        = false;
+    uint32      FilenameState = FM_FileNameStates_INVALID;
+    uint32      ErrorCode     = FM_FNAME_INVALID_EID_OFFSET;
+    const char *ErrorDesc     = "";
+    char        LocalFile[1 + CFE_MISSION_MAX_PATH_LEN];
 
     /* Get state of the filename */
     FilenameState = FM_GetFilenameState(Filename, BufferSize, false);
 
     switch (FilenameState)
     {
-        case FM_NAME_IS_NOT_IN_USE:
-            if (State == FM_FILE_NOEXIST || State == FM_FILE_NOTOPEN || State == FM_DIR_NOEXIST)
+        case FM_FileNameStates_NOT_IN_USE:
+            if (State == FM_FileStates_NOEXIST || State == FM_FileStates_NOTOPEN || State == FM_FileStates_DIR_NOEXIST)
             {
                 Result = true;
             }
             else
             {
                 ErrorCode = FM_FNAME_DNE_EID_OFFSET;
-                strncpy(Spec, "%s error: file does not exist: name = %s", SpecLen - 1);
+                ErrorDesc = "file does not exist";
             }
             break;
-        case FM_NAME_IS_FILE_OPEN:
-            if (State == FM_FILE_EXISTS)
+        case FM_FileNameStates_FILE_OPEN:
+            if (State == FM_FileStates_EXISTS)
             {
                 Result = true;
             }
-            else if (State == FM_FILE_NOEXIST)
+            else if (State == FM_FileStates_NOEXIST)
             {
                 ErrorCode = FM_FNAME_EXIST_EID_OFFSET;
-                strncpy(Spec, "%s error: file already exists: name = %s", SpecLen - 1);
+                ErrorDesc = "file already exists";
             }
-            else if (State == FM_DIR_EXISTS)
+            else if (State == FM_FileStates_DIR_EXISTS)
             {
                 ErrorCode = FM_FNAME_ISFILE_EID_OFFSET;
-                strncpy(Spec, "%s error: directory name exists as a file: name %s", SpecLen - 1);
+                ErrorDesc = "directory name exists as a file";
             }
-            else if (State == FM_DIR_NOEXIST)
+            else if (State == FM_FileStates_DIR_NOEXIST)
             {
                 ErrorCode = FM_FNAME_DNE_EID_OFFSET;
-                strncpy(Spec, "%s error: directory name exists as a file: name = %s", SpecLen - 1);
+                ErrorDesc = "directory name exists as a file";
             }
             else
             {
                 ErrorCode = FM_FNAME_ISOPEN_EID_OFFSET;
-                strncpy(Spec, "%s error: file is already open: name = %s", SpecLen - 1);
+                ErrorDesc = "file is already open";
             }
             break;
-        case FM_NAME_IS_FILE_CLOSED:
-            if (State == FM_FILE_CLOSED || State == FM_FILE_EXISTS || State == FM_FILE_NOTOPEN)
+        case FM_FileNameStates_FILE_CLOSED:
+            if (State == FM_FileStates_CLOSED || State == FM_FileStates_EXISTS || State == FM_FileStates_NOTOPEN)
             {
                 Result = true;
             }
-            else if (State == FM_DIR_EXISTS)
+            else if (State == FM_FileStates_DIR_EXISTS)
             {
                 ErrorCode = FM_FNAME_ISFILE_EID_OFFSET;
-                strncpy(Spec, "%s error: directory name exists as a file: name %s", SpecLen - 1);
+                ErrorDesc = "directory name exists as a file";
             }
-            else if (State == FM_DIR_NOEXIST)
+            else if (State == FM_FileStates_DIR_NOEXIST)
             {
                 ErrorCode = FM_FNAME_DNE_EID_OFFSET;
-                strncpy(Spec, "%s error: directory name exists as a file: name = %s", SpecLen - 1);
+                ErrorDesc = "directory name exists as a file";
             }
             else
             {
                 ErrorCode = FM_FNAME_EXIST_EID_OFFSET;
-                strncpy(Spec, "%s error: file already exists: name = %s", SpecLen - 1);
+                ErrorDesc = "file already exists";
             }
             break;
-        case FM_NAME_IS_DIRECTORY:
-            if (State == FM_DIR_EXISTS)
+        case FM_FileNameStates_DIRECTORY:
+            if (State == FM_FileStates_DIR_EXISTS)
             {
                 Result = true;
             }
             else
             {
                 ErrorCode = FM_FNAME_ISDIR_EID_OFFSET;
-                strncpy(Spec, "%s error: filename is a directory: name = %s", SpecLen - 1);
+                ErrorDesc = "filename is a directory";
             }
             break;
-        default: /* FilenameState == FM_NAME_IS_INVALID */
+        default: /* FilenameState == FM_FileNameStates_INVALID */
             /* Insert a terminator in case the invalid string did not have one */
-            Filename[BufferSize - 1] = '\0';
-            ErrorCode                = FM_FNAME_INVALID_EID_OFFSET;
-            strncpy(Spec, "%s error: filename is invalid: name = %s", SpecLen - 1);
+            ErrorCode = FM_FNAME_INVALID_EID_OFFSET;
+            ErrorDesc = "filename is invalid";
             break;
     }
 
     if (!Result)
     {
-        CFE_EVS_SendEvent((EventID + ErrorCode), CFE_EVS_EventType_ERROR, Spec, CmdText, Filename);
+        /*
+         * This function provided by SB will copy the string from a fixed-size buffer,
+         * and always ensures the result is null-terminated
+         */
+        CFE_SB_MessageStringGet(LocalFile, Filename, NULL, sizeof(LocalFile), BufferSize);
+        CFE_EVS_SendEvent((EventID + ErrorCode),
+                          CFE_EVS_EventType_ERROR,
+                          "%s error: %s: name = %s",
+                          CmdText,
+                          ErrorDesc,
+                          LocalFile);
     }
 
     return Result;
@@ -369,9 +361,9 @@ bool FM_VerifyFileState(FM_File_States State, char *Filename, uint32 BufferSize,
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-bool FM_VerifyFileClosed(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileClosed(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
-    return FM_VerifyFileState(FM_FILE_CLOSED, Filename, BufferSize, EventID, CmdText);
+    return FM_VerifyFileState(FM_FileStates_CLOSED, Filename, BufferSize, EventID, CmdText);
 }
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
@@ -380,9 +372,9 @@ bool FM_VerifyFileClosed(char *Filename, uint32 BufferSize, uint32 EventID, cons
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-bool FM_VerifyFileExists(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileExists(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
-    return FM_VerifyFileState(FM_FILE_EXISTS, Filename, BufferSize, EventID, CmdText);
+    return FM_VerifyFileState(FM_FileStates_EXISTS, Filename, BufferSize, EventID, CmdText);
 }
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
@@ -391,9 +383,9 @@ bool FM_VerifyFileExists(char *Filename, uint32 BufferSize, uint32 EventID, cons
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-bool FM_VerifyFileNoExist(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileNoExist(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
-    return FM_VerifyFileState(FM_FILE_NOEXIST, Filename, BufferSize, EventID, CmdText);
+    return FM_VerifyFileState(FM_FileStates_NOEXIST, Filename, BufferSize, EventID, CmdText);
 }
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
@@ -402,9 +394,9 @@ bool FM_VerifyFileNoExist(char *Filename, uint32 BufferSize, uint32 EventID, con
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-bool FM_VerifyFileNotOpen(char *Filename, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyFileNotOpen(const char *Filename, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
-    return FM_VerifyFileState(FM_FILE_NOTOPEN, Filename, BufferSize, EventID, CmdText);
+    return FM_VerifyFileState(FM_FileStates_NOTOPEN, Filename, BufferSize, EventID, CmdText);
 }
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
@@ -413,9 +405,9 @@ bool FM_VerifyFileNotOpen(char *Filename, uint32 BufferSize, uint32 EventID, con
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-bool FM_VerifyDirExists(char *Directory, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyDirExists(const char *Directory, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
-    return FM_VerifyFileState(FM_DIR_EXISTS, Directory, BufferSize, EventID, CmdText);
+    return FM_VerifyFileState(FM_FileStates_DIR_EXISTS, Directory, BufferSize, EventID, CmdText);
 }
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
@@ -424,9 +416,9 @@ bool FM_VerifyDirExists(char *Directory, uint32 BufferSize, uint32 EventID, cons
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-bool FM_VerifyDirNoExist(char *Name, uint32 BufferSize, uint32 EventID, const char *CmdText)
+bool FM_VerifyDirNoExist(const char *Name, size_t BufferSize, uint32 EventID, const char *CmdText)
 {
-    return FM_VerifyFileState(FM_DIR_NOEXIST, Name, BufferSize, EventID, CmdText);
+    return FM_VerifyFileState(FM_FileStates_DIR_NOEXIST, Name, BufferSize, EventID, CmdText);
 }
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
@@ -440,37 +432,44 @@ bool FM_VerifyChildTask(uint32 EventID, const char *CmdText)
     bool Result = false;
 
     /* Copy of child queue count that child task cannot change */
-    uint8 LocalQueueCount = FM_GlobalData.ChildQueueCount;
+    uint8 LocalQueueCount = FM_AppData.HkTlm.Payload.ChildQueueCount;
 
     /* Verify child task is active and queue interface is healthy */
-    if (!OS_ObjectIdDefined(FM_GlobalData.ChildSemaphore))
+    if (!OS_ObjectIdDefined(FM_AppData.ChildSemaphore))
     {
-        CFE_EVS_SendEvent((EventID + FM_CHILD_DISABLED_EID_OFFSET), CFE_EVS_EventType_ERROR,
-                          "%s error: child task is disabled", CmdText);
+        CFE_EVS_SendEvent((EventID + FM_CHILD_DISABLED_EID_OFFSET),
+                          CFE_EVS_EventType_ERROR,
+                          "%s error: child task is disabled",
+                          CmdText);
 
         /* Child task disabled - cannot add another command */
         Result = false;
     }
     else if (LocalQueueCount == FM_CHILD_QUEUE_DEPTH)
     {
-        CFE_EVS_SendEvent((EventID + FM_CHILD_Q_FULL_EID_OFFSET), CFE_EVS_EventType_ERROR,
-                          "%s error: child task queue is full", CmdText);
+        CFE_EVS_SendEvent((EventID + FM_CHILD_Q_FULL_EID_OFFSET),
+                          CFE_EVS_EventType_ERROR,
+                          "%s error: child task queue is full",
+                          CmdText);
 
         /* Queue full - cannot add another command */
         Result = false;
     }
-    else if ((LocalQueueCount > FM_CHILD_QUEUE_DEPTH) || (FM_GlobalData.ChildWriteIndex >= FM_CHILD_QUEUE_DEPTH))
+    else if ((LocalQueueCount > FM_CHILD_QUEUE_DEPTH) || (FM_AppData.ChildWriteIndex >= FM_CHILD_QUEUE_DEPTH))
     {
-        CFE_EVS_SendEvent((EventID + FM_CHILD_BROKEN_EID_OFFSET), CFE_EVS_EventType_ERROR,
-                          "%s error: child task interface is broken: count = %d, index = %d", CmdText, LocalQueueCount,
-                          FM_GlobalData.ChildWriteIndex);
+        CFE_EVS_SendEvent((EventID + FM_CHILD_BROKEN_EID_OFFSET),
+                          CFE_EVS_EventType_ERROR,
+                          "%s error: child task interface is broken: count = %d, index = %d",
+                          CmdText,
+                          LocalQueueCount,
+                          FM_AppData.ChildWriteIndex);
 
         /* Queue broken - cannot add another command */
         Result = false;
     }
     else
     {
-        memset(&FM_GlobalData.ChildQueue[FM_GlobalData.ChildWriteIndex], 0, sizeof(FM_GlobalData.ChildQueue[0]));
+        memset(&FM_AppData.ChildQueue[FM_AppData.ChildWriteIndex], 0, sizeof(FM_AppData.ChildQueue[0]));
 
         /* OK to add another command to the queue */
         Result = true;
@@ -488,23 +487,23 @@ bool FM_VerifyChildTask(uint32 EventID, const char *CmdText)
 void FM_InvokeChildTask(void)
 {
     /* Update callers queue index */
-    FM_GlobalData.ChildWriteIndex++;
+    FM_AppData.ChildWriteIndex++;
 
-    if (FM_GlobalData.ChildWriteIndex >= FM_CHILD_QUEUE_DEPTH)
+    if (FM_AppData.ChildWriteIndex >= FM_CHILD_QUEUE_DEPTH)
     {
-        FM_GlobalData.ChildWriteIndex = 0;
+        FM_AppData.ChildWriteIndex = 0;
     }
 
     /* Prevent parent/child updating queue counter at same time */
-    OS_MutSemTake(FM_GlobalData.ChildQueueCountSem);
-    FM_GlobalData.ChildQueueCount++;
-    OS_MutSemGive(FM_GlobalData.ChildQueueCountSem);
+    OS_MutSemTake(FM_AppData.ChildQueueCountSem);
+    FM_AppData.HkTlm.Payload.ChildQueueCount++;
+    OS_MutSemGive(FM_AppData.ChildQueueCountSem);
 
     /* Does the child task still have a semaphore? */
-    if (OS_ObjectIdDefined(FM_GlobalData.ChildSemaphore))
+    if (OS_ObjectIdDefined(FM_AppData.ChildSemaphore))
     {
         /* Signal child task to call command handler */
-        OS_CountSemGive(FM_GlobalData.ChildSemaphore);
+        OS_CountSemGive(FM_AppData.ChildSemaphore);
     }
 }
 
@@ -521,9 +520,9 @@ void FM_AppendPathSep(char *Directory, uint32 BufferSize)
     **   the string is both non-zero and less than the size
     **   of the string buffer.
     */
-    uint32 StringLength = 0;
+    size_t StringLength = 0;
 
-    StringLength = strlen(Directory);
+    StringLength = OS_strnlen(Directory, CFE_MISSION_MAX_PATH_LEN);
 
     /* Do nothing if string already ends with a path separator */
     if ((StringLength != 0) && (Directory[StringLength - 1] != '/'))
@@ -546,11 +545,11 @@ void FM_AppendPathSep(char *Directory, uint32 BufferSize)
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-int32 FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *ByteCount)
+CFE_Status_t FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *ByteCount)
 {
-    OS_statvfs_t  FileStats;
+    OS_statvfs_t  FileStats = { 0 };
     osal_status_t OS_Status;
-    int32         Result;
+    CFE_Status_t  Result;
 
     /* Get file system free space */
     OS_Status = OS_FileSysStatVolume(FileSys, &FileStats);
@@ -563,8 +562,11 @@ int32 FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *Byt
     }
     else
     {
-        CFE_EVS_SendEvent(FM_OS_SYS_STAT_ERR_EID, CFE_EVS_EventType_ERROR,
-                          "Could not get file system free space for %s. Returned %d", FileSys, (int)OS_Status);
+        CFE_EVS_SendEvent(FM_OS_SYS_STAT_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "Could not get file system free space for %s. Returned %d",
+                          FileSys,
+                          (int)OS_Status);
 
         Result = CFE_STATUS_EXTERNAL_RESOURCE_FAIL;
     }
@@ -578,23 +580,22 @@ int32 FM_GetVolumeFreeSpace(const char *FileSys, uint64 *BlockCount, uint64 *Byt
 /*                                                                 */
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-int32 FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, uint64 *ByteCount)
+CFE_Status_t FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, uint64 *ByteCount)
 {
     osal_id_t     DirId;
     os_dirent_t   DirEntry;
     os_fstat_t    FileStat;
     osal_status_t OS_Status;
-    int32         Result;
-    char          FullPath[OS_MAX_PATH_LEN];
+    CFE_Status_t  Result;
+    char          FullPath[CFE_MISSION_MAX_PATH_LEN];
     uint64        TotalBytes;
     size_t        DirLen;
 
     TotalBytes = 0;
 
     memset(&DirEntry, 0, sizeof(DirEntry));
-    strncpy(FullPath, Directory, sizeof(FullPath) - 1);
-    FullPath[sizeof(FullPath) - 1] = 0;
-    DirLen                         = strlen(FullPath);
+    snprintf(FullPath, sizeof(FullPath), "%s", Directory);
+    DirLen = OS_strnlen(FullPath, CFE_MISSION_MAX_PATH_LEN);
     if (DirLen < (sizeof(FullPath) - 2))
     {
         FullPath[DirLen] = '/';
@@ -612,8 +613,11 @@ int32 FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, ui
     if (OS_Status != OS_SUCCESS)
     {
         /* Send command failure event (error) */
-        CFE_EVS_SendEvent(FM_DIRECTORY_ESTIMATE_ERR_EID, CFE_EVS_EventType_ERROR, "OS_DirectoryOpen err=%d, path=%s",
-                          (int)OS_Status, Directory);
+        CFE_EVS_SendEvent(FM_DIRECTORY_ESTIMATE_ERR_EID,
+                          CFE_EVS_EventType_ERROR,
+                          "OS_DirectoryOpen err=%d, path=%s",
+                          (int)OS_Status,
+                          Directory);
 
         Result = CFE_STATUS_EXTERNAL_RESOURCE_FAIL;
     }
@@ -622,13 +626,16 @@ int32 FM_GetDirectorySpaceEstimate(const char *Directory, uint64 *BlockCount, ui
         /* Read each directory entry and stat the files */
         while (OS_DirectoryRead(DirId, &DirEntry) == OS_SUCCESS)
         {
-            strncpy(&FullPath[DirLen], OS_DIRENTRY_NAME(DirEntry), sizeof(FullPath) - DirLen - 1);
+            snprintf(&FullPath[DirLen], sizeof(FullPath) - DirLen, "%s", OS_DIRENTRY_NAME(DirEntry));
 
             OS_Status = OS_stat(FullPath, &FileStat);
             if (OS_Status != OS_SUCCESS)
             {
-                CFE_EVS_SendEvent(FM_DIRECTORY_ESTIMATE_ERR_EID, CFE_EVS_EventType_ERROR, "OS_stat err=%d, path=%s",
-                                  (int)OS_Status, FullPath);
+                CFE_EVS_SendEvent(FM_DIRECTORY_ESTIMATE_ERR_EID,
+                                  CFE_EVS_EventType_ERROR,
+                                  "OS_stat err=%d, path=%s",
+                                  (int)OS_Status,
+                                  FullPath);
             }
             else if (!OS_FILESTAT_ISDIR(FileStat))
             {

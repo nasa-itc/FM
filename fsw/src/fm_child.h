@@ -1,8 +1,7 @@
 /************************************************************************
- * NASA Docket No. GSC-18,918-1, and identified as “Core Flight
- * Software System (cFS) File Manager Application Version 2.6.1”
+ * NASA Docket No. GSC-19,200-1, and identified as "cFS Draco"
  *
- * Copyright (c) 2021 United States Government as represented by the
+ * Copyright (c) 2023 United States Government as represented by the
  * Administrator of the National Aeronautics and Space Administration.
  * All Rights Reserved.
  *
@@ -27,9 +26,25 @@
 #include "cfe.h"
 #include "fm_msg.h"
 
-#ifdef FM_INCLUDE_DECOMPRESS
-#include "cfs_fs_lib.h"
-#endif
+/**
+ *  \brief Child Task Interface command queue entry structure
+ */
+typedef struct
+{
+    CFE_MSG_FcnCode_t CommandCode;            /** \brief Command code - identifies the command */
+    uint16            Padding1;               /** \brief Structure padding to align to 32-bit boundaries */
+    uint32            DirListOffset;          /** \brief Starting entry for dir list commands */
+    uint32            FileInfoState;          /** \brief File info state */
+    uint32            FileInfoSize;           /** \brief File info size */
+    uint32            FileInfoTime;           /** \brief File info time */
+    uint32            FileInfoCRC;            /** \brief File info CRC method */
+    char   Source1[CFE_MISSION_MAX_PATH_LEN]; /** \brief First source file or directory name command argument */
+    char   Source2[CFE_MISSION_MAX_PATH_LEN]; /** \brief Second source filename command argument */
+    char   Target[CFE_MISSION_MAX_PATH_LEN];  /** \brief Target filename command argument */
+    uint8  GetSizeTimeMode; /** \brief Whether to invoke stat call for size and time (CPU intensive) */
+    uint8  Padding2[3];     /** \brief Structure padding to align to 32-bit boundaries */
+    uint32 Mode;            /** \brief File Mode */
+} FM_ChildQueueEntry_t;
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 /*                                                                 */
@@ -53,7 +68,7 @@
  *
  *  \sa #FM_AppInit
  */
-int32 FM_ChildInit(void);
+CFE_Status_t FM_ChildInit(void);
 
 /**
  *  \brief Child Task Entry Point Function
@@ -192,11 +207,9 @@ void FM_ChildDeleteCmd(const FM_ChildQueueEntry_t *CmdArgs);
  *  \param [in] CmdArgs A pointer to an entry in the child task handshake command
  *       queue which contains the arguments necessary to process this command.
  *
- *  \sa #FM_ChildQueueEntry_t, #FM_DeleteAllCmd_t
+ *  \sa #FM_ChildQueueEntry_t, #FM_DeleteAllFilesCmd_t
  */
-void FM_ChildDeleteAllCmd(FM_ChildQueueEntry_t *CmdArgs);
-
-#ifdef FM_INCLUDE_DECOMPRESS
+void FM_ChildDeleteAllFilesCmd(FM_ChildQueueEntry_t *CmdArgs);
 
 /**
  *  \brief Child Task Decompress File Command Handler
@@ -211,11 +224,9 @@ void FM_ChildDeleteAllCmd(FM_ChildQueueEntry_t *CmdArgs);
  *  \param [in] CmdArgs A pointer to an entry in the child task handshake command
  *       queue which contains the arguments necessary to process this command.
  *
- *  \sa #FM_ChildQueueEntry_t, #FM_DecompressCmd_t
+ *  \sa #FM_ChildQueueEntry_t, #FM_DecompressFileCmd_t
  */
-void FM_ChildDecompressCmd(const FM_ChildQueueEntry_t *CmdArgs);
-
-#endif
+void FM_ChildDecompressFileCmd(const FM_ChildQueueEntry_t *CmdArgs);
 
 /**
  *  \brief Child Task Concatenate Files Command Handler
@@ -230,9 +241,9 @@ void FM_ChildDecompressCmd(const FM_ChildQueueEntry_t *CmdArgs);
  *  \param [in] CmdArgs A pointer to an entry in the child task handshake command
  *       queue which contains the arguments necessary to process this command.
  *
- *  \sa #FM_ChildQueueEntry_t, #FM_ConcatCmd_t
+ *  \sa #FM_ChildQueueEntry_t, #FM_ConcatFilesCmd_t
  */
-void FM_ChildConcatCmd(const FM_ChildQueueEntry_t *CmdArgs);
+void FM_ChildConcatFilesCmd(const FM_ChildQueueEntry_t *CmdArgs);
 
 /**
  *  \brief Child Task Get File Info Command Handler
@@ -264,9 +275,9 @@ void FM_ChildFileInfoCmd(FM_ChildQueueEntry_t *CmdArgs);
  *  \param [in] CmdArgs A pointer to an entry in the child task handshake command
  *       queue which contains the arguments necessary to process this command.
  *
- *  \sa #FM_ChildQueueEntry_t, #FM_CreateDirCmd_t
+ *  \sa #FM_ChildQueueEntry_t, #FM_CreateDirectoryCmd_t
  */
-void FM_ChildCreateDirCmd(const FM_ChildQueueEntry_t *CmdArgs);
+void FM_ChildCreateDirectoryCmd(const FM_ChildQueueEntry_t *CmdArgs);
 
 /**
  *  \brief Child Task Delete Directory Command Handler
@@ -281,9 +292,9 @@ void FM_ChildCreateDirCmd(const FM_ChildQueueEntry_t *CmdArgs);
  *  \param [in] CmdArgs A pointer to an entry in the child task handshake command
  *       queue which contains the arguments necessary to process this command.
  *
- *  \sa #FM_ChildQueueEntry_t, #FM_DeleteDirCmd_t
+ *  \sa #FM_ChildQueueEntry_t, #FM_DeleteDirectoryCmd_t
  */
-void FM_ChildDeleteDirCmd(const FM_ChildQueueEntry_t *CmdArgs);
+void FM_ChildDeleteDirectoryCmd(const FM_ChildQueueEntry_t *CmdArgs);
 
 /**
  *  \brief Child Task Get Dir List to File Command Handler
@@ -298,7 +309,7 @@ void FM_ChildDeleteDirCmd(const FM_ChildQueueEntry_t *CmdArgs);
  *  \param [in] CmdArgs A pointer to an entry in the child task handshake command
  *       queue which contains the arguments necessary to process this command.
  *
- *  \sa #FM_ChildQueueEntry_t, #FM_GetDirFileCmd_t
+ *  \sa #FM_ChildQueueEntry_t, #FM_GetDirListFileCmd_t
  */
 void FM_ChildDirListFileCmd(const FM_ChildQueueEntry_t *CmdArgs);
 
@@ -315,7 +326,7 @@ void FM_ChildDirListFileCmd(const FM_ChildQueueEntry_t *CmdArgs);
  *  \param [in] CmdArgs A pointer to an entry in the child task handshake command
  *       queue which contains the arguments necessary to process this command.
  *
- *  \sa #FM_ChildQueueEntry_t, #FM_GetDirPktCmd_t
+ *  \sa #FM_ChildQueueEntry_t, #FM_GetDirListPktCmd_t
  */
 void FM_ChildDirListPktCmd(const FM_ChildQueueEntry_t *CmdArgs);
 
@@ -332,7 +343,7 @@ void FM_ChildDirListPktCmd(const FM_ChildQueueEntry_t *CmdArgs);
  *  \param [in] CmdArgs A pointer to an entry in the child task handshake command
  *       queue which contains the arguments necessary to process this command.
  *
- *  \sa #FM_ChildQueueEntry_t, #FM_SetPermCmd_t
+ *  \sa #FM_ChildQueueEntry_t, #FM_SetPermissionsCmd_t
  */
 void FM_ChildSetPermissionsCmd(const FM_ChildQueueEntry_t *CmdArgs);
 
@@ -379,8 +390,12 @@ bool FM_ChildDirListFileInit(osal_id_t *FileHandlePtr, const char *Directory, co
  *  \param [in] Filename        Pointer to a buffer containing the output filename.
  *  \param [in] GetSizeTimeMode Option to call OS_stat for size, time, mode of files
  */
-void FM_ChildDirListFileLoop(osal_id_t DirId, osal_id_t FileHandle, const char *Directory, const char *DirWithSep,
-                             const char *Filename, uint8 GetSizeTimeMode);
+void FM_ChildDirListFileLoop(osal_id_t   DirId,
+                             osal_id_t   FileHandle,
+                             const char *Directory,
+                             const char *DirWithSep,
+                             const char *Filename,
+                             uint8       GetSizeTimeMode);
 
 /**
  *  \brief Child Task File Size Time and Mode Utility Function
@@ -420,7 +435,9 @@ int32 FM_ChildSizeTimeMode(const char *Filename, uint32 *FileSize, uint32 *FileT
  *                              #FM_CHILD_STAT_SLEEP_FILECOUNT. Otherwise it will subtract 1
  *  \param [in] GetSizeTimeMode Whether this function should call FM_ChildSizeTimeMode
  */
-void FM_ChildSleepStat(const char *Filename, FM_DirListEntry_t *DirListData, int32 *FilesTillSleep,
-                       bool GetSizeTimeMode);
+void FM_ChildSleepStat(const char        *Filename,
+                       FM_DirListEntry_t *DirListData,
+                       int32             *FilesTillSleep,
+                       bool               GetSizeTimeMode);
 
 #endif
